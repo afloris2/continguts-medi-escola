@@ -11,6 +11,9 @@ const ALL_ITEM_KEYS = Object.keys(ITEM_SVGS);
 const TOUCH_CFG = CFG.touchGame || {};
 const PUZZLE_CFG = CFG.puzzleGame || {};
 
+const NORMAL_SPEECH_RATE = 0.94;
+const SLOW_SPEECH_RATE = 0.48; // 1/3 més lenta que 0.72
+
 function colorize(svgStr, color) {
   return (svgStr || '')
     .replace('class="opt-svg"', 'style="color:' + color + ';width:100%;height:100%;"')
@@ -22,7 +25,7 @@ let currentSlide = 0;
 let voiceEnabled = true;
 let sfxEnabled = true;
 let autoAdvanceEnabled = true;
-let speechRate = 0.94;
+let speechRate = NORMAL_SPEECH_RATE;
 let colorHintsEnabled = true;
 let labelsEnabled = false;
 let imagesEnabled = true;
@@ -51,7 +54,7 @@ const STUDENT_PROFILES = [
     level: 'Inici',
     desc: '2 opcions · Colors · Lenta',
     avatar: '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/><path d="M12 28C14 14 50 14 52 28C46 20 18 20 12 28Z" fill="#92400e"/><circle cx="14" cy="34" r="7" fill="#92400e"/><circle cx="50" cy="34" r="7" fill="#92400e"/><circle cx="24" cy="33" r="3" fill="#1e293b"/><circle cx="40" cy="33" r="3" fill="#1e293b"/><circle cx="19" cy="39" r="3.5" fill="#fca5a5" opacity="0.7"/><circle cx="45" cy="39" r="3.5" fill="#fca5a5" opacity="0.7"/><path d="M26 42Q32 48 38 42" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>',
-    prefs: { optionCount: 2, colorHintsEnabled: true, labelsEnabled: true, imagesEnabled: true, syllablesEnabled: true, uppercaseEnabled: false, speechRate: 0.72, progressiveHintEnabled: true }
+    prefs: { optionCount: 2, colorHintsEnabled: true, labelsEnabled: true, imagesEnabled: true, syllablesEnabled: true, uppercaseEnabled: false, speechRate: SLOW_SPEECH_RATE, progressiveHintEnabled: true }
   },
   {
     id: 'normal',
@@ -59,7 +62,7 @@ const STUDENT_PROFILES = [
     level: 'Mitjà',
     desc: '4 opcions · Noms · Colors',
     avatar: '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#fde68a" stroke="#0284c7" stroke-width="3"/><path d="M12 26C16 10 48 10 52 26C44 18 20 18 12 26Z" fill="#1e293b"/><path d="M22 14L28 22M34 12L36 22" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="34" r="3" fill="#1e293b"/><circle cx="40" cy="34" r="3" fill="#1e293b"/><path d="M25 43Q32 49 39 43" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>',
-    prefs: { optionCount: 4, colorHintsEnabled: true, labelsEnabled: true, imagesEnabled: true, syllablesEnabled: false, uppercaseEnabled: false, speechRate: 0.94, progressiveHintEnabled: true }
+    prefs: { optionCount: 4, colorHintsEnabled: true, labelsEnabled: true, imagesEnabled: true, syllablesEnabled: false, uppercaseEnabled: false, speechRate: NORMAL_SPEECH_RATE, progressiveHintEnabled: true }
   },
   {
     id: 'reptes',
@@ -67,7 +70,7 @@ const STUDENT_PROFILES = [
     level: 'Avançat',
     desc: '8 opcions · Amb colors',
     avatar: '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/><path d="M11 30C12 12 52 12 53 30C46 21 18 21 11 30Z" fill="#c2410c"/><rect x="18" y="29" width="12" height="9" rx="3" fill="none" stroke="#0f172a" stroke-width="2.5"/><rect x="34" y="29" width="12" height="9" rx="3" fill="none" stroke="#0f172a" stroke-width="2.5"/><line x1="30" y1="33" x2="34" y2="33" stroke="#0f172a" stroke-width="2.5"/><circle cx="24" cy="33.5" r="2.2" fill="#0f172a"/><circle cx="40" cy="33.5" r="2.2" fill="#0f172a"/><path d="M26 44Q32 49 38 44" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>',
-    prefs: { optionCount: 8, colorHintsEnabled: true, labelsEnabled: false, imagesEnabled: true, syllablesEnabled: false, uppercaseEnabled: false, speechRate: 0.94, progressiveHintEnabled: true }
+    prefs: { optionCount: 8, colorHintsEnabled: true, labelsEnabled: false, imagesEnabled: true, syllablesEnabled: false, uppercaseEnabled: false, speechRate: NORMAL_SPEECH_RATE, progressiveHintEnabled: true }
   },
   {
     id: 'lectura',
@@ -75,7 +78,7 @@ const STUDENT_PROFILES = [
     level: 'Lectura',
     desc: '6 opcions · Només text',
     avatar: '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#f5d0fe" stroke="#9333ea" stroke-width="3"/><circle cx="32" cy="33" r="24" fill="#fde68a"/><path d="M14 26C16 12 48 12 50 26Q40 19 32 24Q24 19 14 26Z" fill="#78350f"/><circle cx="24" cy="34" r="3" fill="#1e293b"/><circle cx="40" cy="34" r="3" fill="#1e293b"/><path d="M24 43Q32 48 40 43" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="40" r="3" fill="#fb7185" opacity="0.5"/><circle cx="45" cy="40" r="3" fill="#fb7185" opacity="0.5"/></svg>',
-    prefs: { optionCount: 6, colorHintsEnabled: false, labelsEnabled: true, imagesEnabled: false, syllablesEnabled: true, uppercaseEnabled: true, speechRate: 0.72, progressiveHintEnabled: true }
+    prefs: { optionCount: 6, colorHintsEnabled: false, labelsEnabled: true, imagesEnabled: false, syllablesEnabled: true, uppercaseEnabled: true, speechRate: SLOW_SPEECH_RATE, progressiveHintEnabled: true }
   },
   {
     id: 'polsador',
@@ -83,7 +86,7 @@ const STUDENT_PROFILES = [
     level: 'Polsador',
     desc: '4 opcions · Escombrat',
     avatar: '<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/><circle cx="32" cy="33" r="23" fill="#fcd34d"/><path d="M12 27C14 13 50 13 52 27C44 21 20 21 12 27Z" fill="#0f172a"/><circle cx="24" cy="34" r="3" fill="#1e293b"/><circle cx="40" cy="34" r="3" fill="#1e293b"/><path d="M26 43Q32 49 38 43" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="24" r="4" fill="#38bdf8"/></svg>',
-    prefs: { optionCount: 4, colorHintsEnabled: true, labelsEnabled: true, imagesEnabled: true, syllablesEnabled: false, uppercaseEnabled: false, speechRate: 0.72, progressiveHintEnabled: true, scanEnabled: true }
+    prefs: { optionCount: 4, colorHintsEnabled: true, labelsEnabled: true, imagesEnabled: true, syllablesEnabled: false, uppercaseEnabled: false, speechRate: SLOW_SPEECH_RATE, progressiveHintEnabled: true, scanEnabled: true }
   }
 ];
 let timedSecondsLeft = timedTotalSeconds;
@@ -129,7 +132,9 @@ function loadPrefs() {
     if (typeof p.voiceEnabled === 'boolean') voiceEnabled = p.voiceEnabled;
     if (typeof p.sfxEnabled === 'boolean') sfxEnabled = p.sfxEnabled;
     if (typeof p.autoAdvanceEnabled === 'boolean') autoAdvanceEnabled = p.autoAdvanceEnabled;
-    if (typeof p.speechRate === 'number') speechRate = p.speechRate;
+    if (typeof p.speechRate === 'number') {
+      speechRate = p.speechRate < 0.85 ? SLOW_SPEECH_RATE : NORMAL_SPEECH_RATE;
+    }
     if (typeof p.colorHintsEnabled === 'boolean') colorHintsEnabled = p.colorHintsEnabled;
     if (typeof p.labelsEnabled === 'boolean') labelsEnabled = p.labelsEnabled;
     if (typeof p.imagesEnabled === 'boolean') imagesEnabled = p.imagesEnabled;
@@ -1193,11 +1198,11 @@ function clearTouchStars() {
   for (let i = 0; i < olds.length; i++) olds[i].remove();
 }
 
-function spawnTouchStars(zoneEl) {
-  if (!motionEnabled || !zoneEl) return;
-  const wrap = zoneEl.closest('.touch-scene-wrap, .touch-body-svg-wrap');
+function spawnSvgStarsInContainer(targetEl, wrapSelector) {
+  if (!motionEnabled || !targetEl) return;
+  const wrap = targetEl.closest(wrapSelector);
   if (!wrap) return;
-  const r = zoneEl.getBoundingClientRect();
+  const r = targetEl.getBoundingClientRect();
   const wr = wrap.getBoundingClientRect();
   if (!r.width || !r.height) return;
 
@@ -1209,7 +1214,7 @@ function spawnTouchStars(zoneEl) {
   burst.style.width = r.width + 'px';
   burst.style.height = r.height + 'px';
 
-  // Estrelletes brillants repartides al voltant del cercle/zona
+  // Estrelletes brillants repartides al voltant de la zona
   for (let i = 0; i < 8; i++) {
     const angle = (i * Math.PI) / 4;
     const xPct = 50 + Math.cos(angle) * 56;
@@ -1245,6 +1250,19 @@ function spawnTouchStars(zoneEl) {
 
   wrap.appendChild(burst);
   setTimeout(function () { if (burst.parentNode) burst.remove(); }, 1400);
+}
+
+function spawnTouchStars(zoneEl) {
+  spawnSvgStarsInContainer(zoneEl, '.touch-scene-wrap, .touch-body-svg-wrap');
+}
+
+function clearPuzzleStars() {
+  const olds = document.querySelectorAll('#slide-puzzle .touch-star-burst');
+  for (let i = 0; i < olds.length; i++) olds[i].remove();
+}
+
+function spawnPuzzleStars(slotEl) {
+  spawnSvgStarsInContainer(slotEl, '.puzzle-board-wrap');
 }
 
 function updateTouchUI(jump, keepHighlight) {
@@ -1477,7 +1495,7 @@ function toggleColors() { colorHintsEnabled = !colorHintsEnabled; savePrefs(); a
 function toggleLabels() { labelsEnabled = !labelsEnabled; savePrefs(); applyPrefsToUI(); }
 function toggleImages() { imagesEnabled = !imagesEnabled; if (!imagesEnabled && !labelsEnabled) labelsEnabled = true; savePrefs(); applyPrefsToUI(); }
 function toggleVoice() { voiceEnabled = !voiceEnabled; if (!voiceEnabled) stopSpeech(); savePrefs(); applyPrefsToUI(); }
-function toggleRate() { speechRate = speechRate === 0.94 ? 0.72 : 0.94; savePrefs(); applyPrefsToUI(); }
+function toggleRate() { speechRate = speechRate < 0.85 ? NORMAL_SPEECH_RATE : SLOW_SPEECH_RATE; savePrefs(); applyPrefsToUI(); }
 function toggleSfx() { sfxEnabled = !sfxEnabled; savePrefs(); applyPrefsToUI(); }
 function toggleAutoAdvance() { autoAdvanceEnabled = !autoAdvanceEnabled; if (!autoAdvanceEnabled) clearPendingAdvance(); savePrefs(); applyPrefsToUI(); }
 function toggleDyslexiaFont() { dyslexiaFontEnabled = !dyslexiaFontEnabled; savePrefs(); applyPrefsToUI(); }
@@ -1542,6 +1560,8 @@ document.addEventListener('keydown', function (e) {
 // === MINI-JOC: PUZZLE ===
 const PUZZLE_DIFFICULTIES = PUZZLE_CFG.difficulties || { easy: [], normal: [], extra: [] };
 const PUZZLE_COLORS = PUZZLE_CFG.colors || null;
+const PUZZLE_SLOT_COLORS = PUZZLE_CFG.slotColors || PUZZLE_CFG.colors || null;
+const PUZZLE_STROKES = PUZZLE_CFG.strokes || null;
 let pzDifficulty = 'easy';
 let pzSelectedPart = null;
 let pzPlaced = new Set();
@@ -1571,6 +1591,7 @@ function setPuzzleDifficulty(diff) {
 function resetPuzzle() {
   pzSelectedPart = null;
   pzPlaced = new Set();
+  clearPuzzleStars();
   const parts = PUZZLE_DIFFICULTIES[pzDifficulty] || [];
   const allGroups = document.querySelectorAll('#pzSvgBoard .pz-slot-group');
   if (allGroups.length) {
@@ -1581,7 +1602,9 @@ function resetPuzzle() {
     }
     const allSlots = document.querySelectorAll('#pzSvgBoard .puzzle-slot');
     for (let i = 0; i < allSlots.length; i++) {
-      allSlots[i].classList.remove('is-filled', 'is-wrong-slot', 'is-drag-over');
+      allSlots[i].classList.remove('is-filled', 'is-just-filled', 'is-wrong-slot', 'is-drag-over');
+      allSlots[i].style.fill = '';
+      allSlots[i].style.stroke = '';
     }
   } else {
     const allSlots = document.querySelectorAll('#pzSvgBoard .puzzle-slot');
@@ -1590,9 +1613,11 @@ function resetPuzzle() {
       const p = s.getAttribute('data-part');
       const active = parts.indexOf(p) >= 0;
       s.style.display = active ? '' : 'none';
-      s.classList.remove('is-filled', 'is-wrong-slot', 'is-drag-over');
-      s.setAttribute('fill', '#f1f5f9');
-      s.setAttribute('stroke', '#94a3b8');
+      s.classList.remove('is-filled', 'is-just-filled', 'is-wrong-slot', 'is-drag-over');
+      s.style.fill = '';
+      s.style.stroke = '';
+      s.removeAttribute('fill');
+      s.removeAttribute('stroke');
     }
   }
   const arts = document.querySelectorAll('#pzSvgBoard .pz-art-layer');
@@ -1655,17 +1680,26 @@ function placePuzzlePiece(slotPart) {
   const meta = ITEM_META[pzSelectedPart];
   if (pzSelectedPart === slotPart) {
     pzPlaced.add(slotPart);
+    clearPuzzleStars();
     const slots = document.querySelectorAll('#pzSvgBoard .puzzle-slot[data-part="' + slotPart + '"]');
-    if (PUZZLE_COLORS) {
-      const col = PUZZLE_COLORS[slotPart] || '#22c55e';
+    if (PUZZLE_SLOT_COLORS) {
+      const col = PUZZLE_SLOT_COLORS[slotPart] || '#22c55e';
+      const strokeCol = (PUZZLE_STROKES && PUZZLE_STROKES[slotPart]) ? PUZZLE_STROKES[slotPart] : '#0f172a';
       for (let i = 0; i < slots.length; i++) {
-        slots[i].classList.add('is-filled');
-        slots[i].setAttribute('fill', col);
-        slots[i].setAttribute('stroke', '#0f172a');
+        slots[i].classList.add('is-filled', 'is-just-filled');
+        slots[i].style.fill = col;
+        slots[i].style.stroke = strokeCol;
+        spawnPuzzleStars(slots[i]);
       }
     } else {
-      for (let i = 0; i < slots.length; i++) slots[i].classList.add('is-filled');
+      for (let i = 0; i < slots.length; i++) {
+        slots[i].classList.add('is-filled', 'is-just-filled');
+        spawnPuzzleStars(slots[i]);
+      }
     }
+    setTimeout(function () {
+      for (let i = 0; i < slots.length; i++) slots[i].classList.remove('is-just-filled');
+    }, 1400);
     const hintLayer = document.getElementById('pz-hint-' + slotPart);
     if (hintLayer) hintLayer.classList.add('is-hidden');
     const artLayer = document.getElementById('pz-art-' + slotPart);
@@ -1913,8 +1947,18 @@ function flipMemoryCard(idx) {
       c1.matched = true;
       c2.matched = true;
       memMatchedCount++;
-      if (el1) el1.classList.add('is-matched');
-      if (el2) el2.classList.add('is-matched');
+      if (el1) {
+        el1.classList.add('is-matched', 'is-just-matched');
+        spawnStarBurst(el1);
+      }
+      if (el2) {
+        el2.classList.add('is-matched', 'is-just-matched');
+        spawnStarBurst(el2);
+      }
+      setTimeout(function () {
+        if (el1) el1.classList.remove('is-just-matched');
+        if (el2) el2.classList.remove('is-just-matched');
+      }, 1500);
       playSuccess();
       const praise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
       if (fb) {

@@ -383,11 +383,13 @@
     function buildTouchSceneSvg() {
       const zones = SCENE_SPOTS.map(function (sp) {
         const meta = ANIMAL_META[sp.key];
-        const inner = getInnerSvgPaths(sp.key).replace(/currentColor/g, meta.color);
+        const inner = getInnerSvgPaths(sp.key)
+          .replace(/currentColor/g, meta.color)
+          .replace(/fill-opacity="0\.(12|14|16|18|2|22)"/g, 'fill-opacity="0.42"');
         return `
           <g class="animal-zone" data-part="${sp.key}" onclick="handleTouchZoneClick('${sp.key}', this)" transform="translate(${sp.cx}, ${sp.cy})">
             <circle class="zone-ring" cx="0" cy="0" r="46"/>
-            <g transform="translate(-38, -38) scale(0.63)" style="color:${meta.color};">${inner}</g>
+            <g transform="translate(-41, -41) scale(0.68)" fill="none" stroke="${meta.color}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" style="color:${meta.color};">${inner}</g>
           </g>`;
       }).join('');
 
@@ -415,13 +417,17 @@
     function buildPuzzleSceneSvg() {
       const slots = SCENE_SPOTS.map(function (sp) {
         const meta = ANIMAL_META[sp.key];
-        const inner = getInnerSvgPaths(sp.key).replace(/currentColor/g, meta.color);
-        const hintInner = getInnerSvgPaths(sp.key).replace(/currentColor/g, '#475569');
+        const inner = getInnerSvgPaths(sp.key)
+          .replace(/currentColor/g, meta.color)
+          .replace(/fill-opacity="0\.(12|14|16|18|2|22)"/g, 'fill-opacity="0.42"');
+        const hintInner = getInnerSvgPaths(sp.key)
+          .replace(/currentColor/g, '#475569')
+          .replace(/fill-opacity="0\.(12|14|16|18|2|22)"/g, 'fill-opacity="0.32"');
         return `
           <g class="pz-slot-group" data-part="${sp.key}" transform="translate(${sp.cx}, ${sp.cy})">
             <circle id="pz-slot-${sp.key}" class="puzzle-slot" data-part="${sp.key}" onclick="placePuzzlePiece('${sp.key}')" cx="0" cy="0" r="46"/>
-            <g id="pz-hint-${sp.key}" class="pz-slot-hint" transform="translate(-36, -36) scale(0.6)">${hintInner}</g>
-            <g id="pz-art-${sp.key}" class="pz-art-layer" transform="translate(-38, -38) scale(0.63)">${inner}</g>
+            <g id="pz-hint-${sp.key}" class="pz-slot-hint" transform="translate(-39, -39) scale(0.65)" fill="none" stroke="#475569" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" style="color:#475569;">${hintInner}</g>
+            <g id="pz-art-${sp.key}" class="pz-art-layer" transform="translate(-41, -41) scale(0.68)" fill="none" stroke="${meta.color}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" style="color:${meta.color};">${inner}</g>
           </g>`;
       }).join('');
 
