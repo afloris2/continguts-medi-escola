@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Els animals (SIEI) · Fase 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="engine.css">
+  <style>
+    /* Animacions discretes i representatives dels animals */
+    @keyframes animHop {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-10px) scale(1.08); }
+      60% { transform: translateY(2px) scale(0.96); }
+    }
+    @keyframes animWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+      75% { transform: rotate(-6deg); }
+    }
+    @keyframes animFlutter {
+      0%, 100% { transform: translateY(0) scale(1); }
+      25% { transform: translateY(-6px) scale(1.12, 0.94); }
+      50% { transform: translateY(-2px) scale(0.95, 1.08); }
+      75% { transform: translateY(-7px) scale(1.1, 0.95); }
+    }
+    @keyframes animSwim {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      30% { transform: translateX(7px) rotate(4deg); }
+      70% { transform: translateX(-7px) rotate(-4deg); }
+    }
+    @keyframes animRoar {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.16); }
+      50% { transform: scale(0.98); }
+      75% { transform: scale(1.12); }
+    }
+
+    .anim-icon-granota svg, .anim-icon-mico svg, .anim-icon-cavall svg { animation: animHop 0.7s ease-in-out 2; transform-origin: center; }
+    .anim-icon-gos svg, .anim-icon-gat svg, .anim-icon-ovella svg, .anim-icon-gallina svg { animation: animWiggle 0.65s ease-in-out 2; transform-origin: center; }
+    .anim-icon-ocell svg, .anim-icon-papallona svg { animation: animFlutter 0.75s ease-in-out 2; transform-origin: center; }
+    .anim-icon-peix svg, .anim-icon-tortuga svg { animation: animSwim 0.85s ease-in-out 2; transform-origin: center; }
+    .anim-icon-lleo svg, .anim-icon-elefant svg, .anim-icon-vaca svg, .anim-icon-girafa svg { animation: animRoar 0.8s ease-in-out 2; transform-origin: center; }
+
+    /* Ajustos específics del tema Els animals */
+    .vocab-card svg {
+      width: clamp(64px, 12vw, 114px);
+      height: clamp(64px, 12vw, 114px);
+    }
+    .option-card .opt-svg {
+      width: clamp(54px, 12vw, 94px);
+      height: clamp(54px, 12vw, 94px);
+    }
+
+    /* Ajustos del puzzle de paisatge */
+    .puzzle-layout {
+      grid-template-columns: 1.15fr 1fr;
+    }
+    @media (max-width: 780px) {
+      .puzzle-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .puzzle-board-wrap svg {
+      max-width: 520px;
+      border-radius: 14px;
+    }
+    .puzzle-slot {
+      fill: rgba(255, 255, 255, 0.85);
+      stroke: #64748b;
+      stroke-width: 3.5;
+      stroke-dasharray: 7 5;
+    }
+    .puzzle-slot.is-filled {
+      stroke-width: 4 !important;
+      stroke: #16a34a !important;
+      fill: #dcfce7 !important;
+      filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.2));
+    }
+    .puzzle-slot.is-drag-over {
+      stroke-width: 5.5 !important;
+    }
+    .puzzle-pieces-grid {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    }
+  </style>
+</head>
+<body class="use-color-hints">
+  <div id="srAnnouncer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="scanIndicator" class="scan-indicator" aria-hidden="true">🔘 Escombrat actiu · Espai / Enter</div>
+
+  <div class="app-shell">
+    <main class="stage" id="stage" aria-live="polite"></main>
+
+    <nav class="nav-bar" aria-label="Navegació de la presentació">
+      <div class="nav-group">
+        <a class="nav-btn" href="index.html" title="Tornar a l'índex de temes" aria-label="Tornar a l'índex de temes">⬅️ Índex</a>
+        <button class="nav-btn" id="btnHome" type="button" onclick="goHomeMenu()" title="Tornar al menú principal" aria-label="Tornar al menú principal">🏠 Inici</button>
+        <button class="nav-btn" id="btnPrev" type="button" onclick="prevSlide()" disabled>← Anterior</button>
+        <div class="progress-pill" id="progressText">1 / 28</div>
+        <button class="nav-btn accent" id="btnNext" type="button" onclick="nextSlide()">Següent →</button>
+      </div>
+
+      <div class="nav-group">
+        <button class="nav-btn is-active" id="btnColors" type="button" onclick="toggleColors()">🎨 Colors</button>
+        <button class="nav-btn" id="btnLabels" type="button" onclick="toggleLabels()">🏷️ Noms</button>
+        <button class="nav-btn is-active" id="btnImages" type="button" onclick="toggleImages()">🖼️ Imatges</button>
+        <button class="nav-btn" id="btnScanQuick" type="button" onclick="toggleScanning()" title="Activar o desactivar l'escombrat amb polsador" aria-pressed="false">🔘 Polsador</button>
+        <button class="nav-btn" id="btnRepeat" type="button" onclick="speakCurrentSlide()">🔁 Escoltar</button>
+        <button class="nav-btn" id="btnA11y" type="button" onclick="toggleA11yPanel()" aria-expanded="false" aria-controls="a11yPanel">⚙️ Accessibilitat</button>
+        <button class="nav-btn" id="btnFullscreen" type="button" onclick="toggleFullscreen()">⛶ Pantalla</button>
+      </div>
+    </nav>
+  </div>
+
+  <div class="a11y-backdrop" id="a11yBackdrop" onclick="toggleA11yPanel(false)"></div>
+  <aside class="a11y-panel" id="a11yPanel" role="dialog" aria-label="Opcions d'accessibilitat">
+    <div class="a11y-panel-header">
+      <span>⚙️ Accessibilitat</span>
+      <button class="a11y-close" type="button" onclick="toggleA11yPanel(false)" aria-label="Tancar panell">✕</button>
+    </div>
+
+    <div class="a11y-row">
+      <span>🗣️ Veu</span>
+      <button class="nav-btn is-active" id="btnVoice" type="button" onclick="toggleVoice()">Activada</button>
+    </div>
+    <div class="a11y-row">
+      <span>🐢 Velocitat veu</span>
+      <button class="nav-btn" id="btnRate" type="button" onclick="toggleRate()">Normal</button>
+    </div>
+    <div class="a11y-row">
+      <span>🔔 Efectes sonors</span>
+      <button class="nav-btn is-active" id="btnSfx" type="button" onclick="toggleSfx()">Activats</button>
+    </div>
+    <div class="a11y-row">
+      <span>⏱️ Avanç</span>
+      <button class="nav-btn is-active" id="btnAutoAdvance" type="button" onclick="toggleAutoAdvance()">Automàtic</button>
+    </div>
+    <div class="a11y-row">
+      <span>🔤 Tipografia</span>
+      <button class="nav-btn" id="btnFont" type="button" onclick="toggleDyslexiaFont()">Normal</button>
+    </div>
+    <div class="a11y-row">
+      <span>📏 Mida text</span>
+      <div class="a11y-size-group">
+        <button class="nav-btn" id="btnTextDown" type="button" onclick="changeTextScale(-0.1)" aria-label="Reduir text">A-</button>
+        <span id="textScaleVal" style="font-size:0.85rem;min-width:40px;text-align:center;">100%</span>
+        <button class="nav-btn" id="btnTextUp" type="button" onclick="changeTextScale(0.1)" aria-label="Augmentar text">A+</button>
+      </div>
+    </div>
+    <div class="a11y-row">
+      <span>🧩 Síl·labes</span>
+      <button class="nav-btn" id="btnSyllables" type="button" onclick="toggleSyllables()">Desactivat</button>
+    </div>
+    <div class="a11y-row">
+      <span>AA Majúscules</span>
+      <button class="nav-btn" id="btnUppercase" type="button" onclick="toggleUppercase()">Desactivat</button>
+    </div>
+    <div class="a11y-row">
+      <span>🌓 Contrast / Fons</span>
+      <button class="nav-btn" id="btnBgMode" type="button" onclick="cycleBgMode()">Blanc</button>
+    </div>
+    <div class="a11y-row">
+      <span>✨ Animacions</span>
+      <button class="nav-btn is-active" id="btnMotion" type="button" onclick="toggleMotion()">Activades</button>
+    </div>
+    <hr style="border:none;border-top:2px solid var(--card-border);margin:4px 0;">
+    <div class="a11y-row">
+      <span>🎯 Opcions</span>
+      <div class="a11y-size-group" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="nav-btn" id="btnOpt2" type="button" onclick="setOptionCount(2)" style="padding:7px 10px;">2</button>
+        <button class="nav-btn" id="btnOpt4" type="button" onclick="setOptionCount(4)" style="padding:7px 10px;">4</button>
+        <button class="nav-btn" id="btnOpt6" type="button" onclick="setOptionCount(6)" style="padding:7px 10px;">6</button>
+        <button class="nav-btn is-active" id="btnOpt8" type="button" onclick="setOptionCount(8)" style="padding:7px 10px;">8</button>
+        <button class="nav-btn" id="btnOpt15" type="button" onclick="setOptionCount(15)" style="padding:7px 10px;">15</button>
+      </div>
+    </div>
+    <div class="a11y-row">
+      <span>🔀 Ordre aleatori</span>
+      <button class="nav-btn is-active" id="btnShuffle" type="button" onclick="toggleShuffle()">Activat</button>
+    </div>
+    <div class="a11y-row">
+      <span>💡 Pista (2 errors)</span>
+      <button class="nav-btn is-active" id="btnHint" type="button" onclick="toggleProgressiveHint()">Activada</button>
+    </div>
+    <hr style="border:none;border-top:2px solid var(--card-border);margin:4px 0;">
+    <div class="a11y-row">
+      <span>🔘 Escombrat (polsador)</span>
+      <button class="nav-btn" id="btnScanToggle" type="button" onclick="toggleScanning()">Desactivat</button>
+    </div>
+    <div class="a11y-row">
+      <span>⏩ Velocitat escombrat</span>
+      <div class="a11y-size-group" style="gap:4px;">
+        <button class="nav-btn" id="btnScanSlow" type="button" onclick="setScanSpeed(2500)" style="padding:7px 9px;">Lenta</button>
+        <button class="nav-btn is-active" id="btnScanNorm" type="button" onclick="setScanSpeed(1600)" style="padding:7px 9px;">Normal</button>
+        <button class="nav-btn" id="btnScanFast" type="button" onclick="setScanSpeed(1000)" style="padding:7px 9px;">Ràpida</button>
+      </div>
+    </div>
+    <div class="a11y-row">
+      <span>⏱️ Temps</span>
+      <div class="a11y-size-group" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="nav-btn is-active" id="btnTime60" type="button" onclick="setTimedDuration(60)" style="padding:7px 8px;">60"</button>
+        <button class="nav-btn" id="btnTime90" type="button" onclick="setTimedDuration(90)" style="padding:7px 8px;">90"</button>
+        <button class="nav-btn" id="btnTime120" type="button" onclick="setTimedDuration(120)" style="padding:7px 8px;">120"</button>
+        <button class="nav-btn" id="btnTime240" type="button" onclick="setTimedDuration(240)" style="padding:7px 8px;">240"</button>
+        <button class="nav-btn" id="btnTime480" type="button" onclick="setTimedDuration(480)" style="padding:7px 8px;">480"</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="diploma-backdrop" id="diplomaBackdrop" role="dialog" aria-label="Diploma dels animals">
+    <div class="diploma-card">
+      <div style="font-size:3rem;">🏆</div>
+      <div class="diploma-title">Diploma d'or</div>
+      <div style="font-size:1.1rem;font-weight:700;color:#475569;">Aquest diploma és per a:</div>
+      <input type="text" class="diploma-name-input" id="diplomaNameInput" placeholder="Escriu el nom de l'alumne/a" aria-label="Nom de l'alumne o alumna">
+      <div style="font-size:1.05rem;font-weight:700;color:#334155;">Per haver completat les activitats d'<strong>Els animals</strong></div>
+      <div class="diploma-stats" id="diplomaStats">★ 0 / 23 encerts al 1r intent</div>
+      <div class="diploma-stars" id="diplomaStars"></div>
+      <div class="diploma-date" id="diplomaDate"></div>
+      <div class="diploma-actions">
+        <button class="btn btn-primary" type="button" onclick="window.print()">🖨️ Imprimir / PDF</button>
+        <button class="btn btn-secondary" type="button" style="background:#e2e8f0;color:#0f172a;border-color:#cbd5e1;" onclick="copyDiplomaSummary()">📋 Copiar resum</button>
+        <button class="btn btn-secondary" type="button" style="background:#f1f5f9;color:#0f172a;border-color:#cbd5e1;" onclick="closeDiplomaModal()">✕ Tancar</button>
+      </div>
+    </div>
+  </div>
+
+    <script>
+    const ANIMAL_SVGS = {
+      gos: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 46C20 42 14 58 20 74C24 82 32 76 34 66" fill="currentColor" fill-opacity="0.2"/><path d="M88 46C100 42 106 58 100 74C96 82 88 76 86 66" fill="currentColor" fill-opacity="0.2"/><circle cx="60" cy="60" r="30" fill="currentColor" fill-opacity="0.14"/><circle cx="48" cy="54" r="4" fill="currentColor" stroke="none"/><circle cx="72" cy="54" r="4" fill="currentColor" stroke="none"/><ellipse cx="60" cy="67" rx="7" ry="5" fill="currentColor" stroke="none"/><path d="M52 78C56 83 64 83 68 78" fill="none"/><path d="M56 82V90C56 94 64 94 64 90V82" fill="currentColor" fill-opacity="0.28"/></svg>`,
+      gat: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 52L26 22L48 36" fill="currentColor" fill-opacity="0.2"/><path d="M90 52L94 22L72 36" fill="currentColor" fill-opacity="0.2"/><circle cx="60" cy="64" r="30" fill="currentColor" fill-opacity="0.14"/><circle cx="48" cy="58" r="4" fill="currentColor" stroke="none"/><circle cx="72" cy="58" r="4" fill="currentColor" stroke="none"/><polygon points="56,67 64,67 60,72" fill="currentColor" stroke="none"/><path d="M52 78Q60 84 68 78" fill="none"/><line x1="16" y1="64" x2="36" y2="66"/><line x1="16" y1="74" x2="36" y2="72"/><line x1="84" y1="66" x2="104" y2="64"/><line x1="84" y1="72" x2="104" y2="74"/></svg>`,
+      vaca: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 32C28 22 24 26 26 36" fill="none"/><path d="M84 32C92 22 96 26 94 36" fill="none"/><ellipse cx="24" cy="48" rx="10" ry="6" fill="currentColor" fill-opacity="0.2"/><ellipse cx="96" cy="48" rx="10" ry="6" fill="currentColor" fill-opacity="0.2"/><rect x="30" y="34" width="60" height="58" rx="22" fill="currentColor" fill-opacity="0.12"/><ellipse cx="60" cy="78" rx="26" ry="16" fill="currentColor" fill-opacity="0.24"/><circle cx="47" cy="52" r="4" fill="currentColor" stroke="none"/><circle cx="73" cy="52" r="4" fill="currentColor" stroke="none"/><circle cx="51" cy="77" r="3.5" fill="currentColor" stroke="none"/><circle cx="69" cy="77" r="3.5" fill="currentColor" stroke="none"/></svg>`,
+      gallina: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M46 28C46 18 56 18 58 26C62 16 74 18 72 30" fill="currentColor" fill-opacity="0.28"/><circle cx="60" cy="64" r="30" fill="currentColor" fill-opacity="0.14"/><circle cx="48" cy="56" r="4" fill="currentColor" stroke="none"/><circle cx="72" cy="56" r="4" fill="currentColor" stroke="none"/><polygon points="52,66 68,66 60,78" fill="currentColor" fill-opacity="0.3"/><path d="M24 68C18 60 22 50 30 54" fill="none"/><path d="M96 68C102 60 98 50 90 54" fill="none"/><path d="M56 80C56 88 64 88 64 80" fill="currentColor" fill-opacity="0.25"/></svg>`,
+      ovella: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 44C28 32 42 20 54 26C62 16 78 20 80 32C94 32 98 48 88 58C96 68 88 86 74 86C66 96 50 96 44 86C28 86 22 70 30 58C22 50 28 38 36 44Z" fill="currentColor" fill-opacity="0.14"/><ellipse cx="60" cy="64" rx="18" ry="20" fill="currentColor" fill-opacity="0.24"/><circle cx="53" cy="60" r="3.5" fill="currentColor" stroke="none"/><circle cx="67" cy="60" r="3.5" fill="currentColor" stroke="none"/><path d="M55 72Q60 76 65 72" fill="none"/></svg>`,
+      cavall: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M40 34L34 16L50 28" fill="currentColor" fill-opacity="0.2"/><path d="M80 34L86 16L70 28" fill="currentColor" fill-opacity="0.2"/><path d="M38 36C38 26 82 26 82 36L86 76C86 92 74 100 60 100C46 100 34 92 34 76Z" fill="currentColor" fill-opacity="0.14"/><path d="M56 28V44" fill="none"/><circle cx="48" cy="52" r="4" fill="currentColor" stroke="none"/><circle cx="72" cy="52" r="4" fill="currentColor" stroke="none"/><circle cx="51" cy="80" r="3.5" fill="currentColor" stroke="none"/><circle cx="69" cy="80" r="3.5" fill="currentColor" stroke="none"/><path d="M48 90Q60 95 72 90" fill="none"/></svg>`,
+      lleo: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 14L70 24L84 20L88 34L102 38L98 52L108 62L98 72L102 86L88 90L84 102L70 98L60 108L50 98L36 102L32 90L18 86L22 72L12 62L22 52L18 38L32 34L36 20L50 24Z" fill="currentColor" fill-opacity="0.22"/><circle cx="60" cy="61" r="24" fill="#ffffff" stroke="currentColor"/><circle cx="51" cy="56" r="3.8" fill="currentColor" stroke="none"/><circle cx="69" cy="56" r="3.8" fill="currentColor" stroke="none"/><polygon points="55,65 65,65 60,71" fill="currentColor" stroke="none"/><path d="M51 76Q60 82 69 76" fill="none"/></svg>`,
+      elefant: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 42C16 32 10 56 18 76C24 86 36 80 38 70" fill="currentColor" fill-opacity="0.2"/><path d="M84 42C104 32 110 56 102 76C96 86 84 80 82 70" fill="currentColor" fill-opacity="0.2"/><circle cx="60" cy="52" r="26" fill="currentColor" fill-opacity="0.14"/><path d="M54 62V90C54 100 66 102 70 92" fill="none" stroke-width="8"/><circle cx="49" cy="48" r="4" fill="currentColor" stroke="none"/><circle cx="71" cy="48" r="4" fill="currentColor" stroke="none"/></svg>`,
+      girafa: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="50" y1="30" x2="46" y2="16"/><circle cx="46" cy="14" r="4" fill="currentColor" stroke="none"/><line x1="70" y1="30" x2="74" y2="16"/><circle cx="74" cy="14" r="4" fill="currentColor" stroke="none"/><path d="M40 34L24 30L34 44" fill="currentColor" fill-opacity="0.2"/><path d="M80 34L96 30L86 44" fill="currentColor" fill-opacity="0.2"/><rect x="44" y="28" width="32" height="36" rx="14" fill="currentColor" fill-opacity="0.14"/><path d="M50 64V104M70 64V104" fill="none"/><circle cx="53" cy="44" r="3.5" fill="currentColor" stroke="none"/><circle cx="67" cy="44" r="3.5" fill="currentColor" stroke="none"/><circle cx="58" cy="78" r="4" fill="currentColor" fill-opacity="0.3" stroke="none"/><circle cx="64" cy="92" r="4" fill="currentColor" fill-opacity="0.3" stroke="none"/></svg>`,
+      mico: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="58" r="11" fill="currentColor" fill-opacity="0.2"/><circle cx="96" cy="58" r="11" fill="currentColor" fill-opacity="0.2"/><circle cx="60" cy="60" r="29" fill="currentColor" fill-opacity="0.16"/><ellipse cx="60" cy="72" rx="18" ry="13" fill="#ffffff" stroke="currentColor" stroke-width="4.5"/><circle cx="49" cy="52" r="4" fill="currentColor" stroke="none"/><circle cx="71" cy="52" r="4" fill="currentColor" stroke="none"/><path d="M49 74Q60 82 71 74" fill="none"/></svg>`,
+      peix: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 60C30 34 62 28 84 52L104 34V86L84 68C62 92 30 86 18 60Z" fill="currentColor" fill-opacity="0.18"/><circle cx="38" cy="54" r="4.5" fill="currentColor" stroke="none"/><path d="M54 44C60 54 60 66 54 76" fill="none"/></svg>`,
+      tortuga: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M26 74C26 42 86 42 86 74Z" fill="currentColor" fill-opacity="0.22"/><circle cx="98" cy="62" r="11" fill="currentColor" fill-opacity="0.16"/><circle cx="101" cy="59" r="3" fill="currentColor" stroke="none"/><path d="M36 74V90M76 74V90" stroke-width="8"/><path d="M44 54L56 48L68 54L68 68L44 68Z" fill="none" stroke-width="4"/></svg>`,
+      granota: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="40" cy="38" r="13" fill="currentColor" fill-opacity="0.18"/><circle cx="80" cy="38" r="13" fill="currentColor" fill-opacity="0.18"/><circle cx="40" cy="38" r="4.5" fill="currentColor" stroke="none"/><circle cx="80" cy="38" r="4.5" fill="currentColor" stroke="none"/><ellipse cx="60" cy="68" rx="36" ry="26" fill="currentColor" fill-opacity="0.16"/><path d="M38 72Q60 88 82 72" fill="none"/></svg>`,
+      ocell: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 72C24 44 46 30 68 34C82 36 90 48 90 62C90 80 72 90 50 90C34 90 24 82 24 72Z" fill="currentColor" fill-opacity="0.16"/><polygon points="88,48 106,56 88,64" fill="currentColor" fill-opacity="0.3"/><circle cx="72" cy="48" r="4" fill="currentColor" stroke="none"/><path d="M42 62C52 54 66 56 68 68C58 76 44 74 42 62Z" fill="currentColor" fill-opacity="0.22"/><path d="M24 64L12 56M24 72L12 78"/></svg>`,
+      papallona: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 56C44 24 14 26 18 52C20 64 38 66 54 62" fill="currentColor" fill-opacity="0.22"/><path d="M60 56C76 24 106 26 102 52C100 64 82 66 66 62" fill="currentColor" fill-opacity="0.22"/><path d="M56 64C34 66 22 86 38 94C50 100 58 84 60 72" fill="currentColor" fill-opacity="0.18"/><path d="M64 64C86 66 98 86 82 94C70 100 62 84 60 72" fill="currentColor" fill-opacity="0.18"/><line x1="60" y1="36" x2="60" y2="90" stroke-width="7"/><path d="M60 38L48 22M60 38L72 22"/></svg>`
+    };
+
+    const ANIMAL_META = {
+      gos:       { label: 'Gos',       syllables: 'Gos',          func: 'Fa bup-bup',      color: '#d97706' },
+      gat:       { label: 'Gat',       syllables: 'Gat',          func: 'Fa mèu',          color: '#ea580c' },
+      vaca:      { label: 'Vaca',      syllables: 'Va·ca',        func: 'Dona llet',       color: '#334155' },
+      gallina:   { label: 'Gallina',   syllables: 'Ga·lli·na',    func: 'Pon ous',         color: '#dc2626' },
+      ovella:    { label: 'Ovella',    syllables: 'O·ve·lla',     func: 'Té llana',        color: '#64748b' },
+      cavall:    { label: 'Cavall',    syllables: 'Ca·vall',      func: 'Galopa ràpid',    color: '#92400e' },
+      lleo:      { label: 'Lleó',      syllables: 'Lle·ó',        func: 'Rei de la selva', color: '#f59e0b' },
+      elefant:   { label: 'Elefant',   syllables: 'E·le·fant',    func: 'Té trompa',       color: '#475569' },
+      girafa:    { label: 'Girafa',    syllables: 'Gi·ra·fa',     func: 'Coll molt llarg', color: '#ca8a04' },
+      mico:      { label: 'Mico',      syllables: 'Mi·co',        func: 'Salta als arbres',color: '#78350f' },
+      peix:      { label: 'Peix',      syllables: 'Peix',         func: 'Neda a l’aigua',  color: '#0284c7' },
+      tortuga:   { label: 'Tortuga',   syllables: 'Tor·tu·ga',    func: 'Porta closca',    color: '#16a34a' },
+      granota:   { label: 'Granota',   syllables: 'Gra·no·ta',    func: 'Salta i fa croac',color: '#10b981' },
+      ocell:     { label: 'Ocell',     syllables: 'O·cell',       func: 'Vola pel cel',    color: '#2563eb' },
+      papallona: { label: 'Papallona', syllables: 'Pa·pa·llo·na', func: 'Ales de colors',  color: '#ec4899' }
+    };
+
+    const ALL_ANIMAL_KEYS = Object.keys(ANIMAL_SVGS);
+
+    function colorize(svgStr, color) {
+      return svgStr
+        .replace('class="opt-svg"', 'style="color:' + color + ';width:100%;height:100%;"')
+        .replace(/currentColor/g, color);
+    }
+
+    const STIM_SVGS = {
+      portada_animals: `<svg viewBox="0 0 160 150" fill="none"><circle cx="80" cy="75" r="64" fill="#bae6fd" stroke="#38bdf8" stroke-width="5"/><path d="M22 98 Q80 76 138 98 A64 64 0 0 1 22 98 Z" fill="#4ade80"/><circle cx="118" cy="36" r="14" fill="#fde047"/><circle cx="56" cy="74" r="20" fill="#fbbf24" stroke="#b45309" stroke-width="4"/><circle cx="49" cy="70" r="3" fill="#0f172a"/><circle cx="63" cy="70" r="3" fill="#0f172a"/><polygon points="53,76 59,76 56,80" fill="#b45309"/><circle cx="102" cy="80" r="18" fill="#fdba74" stroke="#c2410c" stroke-width="4"/><path d="M88 68L86 54L98 63M116 68L118 54L106 63" fill="#fdba74" stroke="#c2410c" stroke-width="3.5"/><circle cx="96" cy="78" r="2.8" fill="#0f172a"/><circle cx="108" cy="78" r="2.8" fill="#0f172a"/></svg>`,
+      os_gos: `<svg viewBox="0 0 120 120" fill="none"><path d="M32 74L74 32C70 24 74 16 84 18C92 20 94 28 88 34C96 34 102 42 100 50C98 58 88 60 82 54L40 96C44 104 40 110 30 108C22 106 20 98 26 92C18 92 12 84 14 76C16 68 26 66 32 74Z" fill="#fef3c7" stroke="#d97706" stroke-width="6"/></svg>`,
+      cabdell: `<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="58" r="38" fill="#f472b6" stroke="#be185d" stroke-width="6"/><path d="M30 46C50 38 74 44 92 58M26 64C48 76 74 72 94 52M42 26C48 52 62 78 78 90" stroke="#fdf2f8" stroke-width="4.5" stroke-linecap="round"/><path d="M88 84C98 94 106 90 110 102" stroke="#be185d" stroke-width="6" stroke-linecap="round"/></svg>`,
+      llet: `<svg viewBox="0 0 120 120" fill="none"><rect x="34" y="34" width="52" height="72" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="6"/><path d="M34 40L48 16H72L86 40" fill="#e0f2fe" stroke="#0284c7" stroke-width="6" stroke-linejoin="round"/><rect x="44" y="56" width="32" height="28" rx="6" fill="#38bdf8"/></svg>`,
+      ou: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 16C38 16 24 52 24 76C24 98 40 106 60 106C80 106 96 98 96 76C96 52 82 16 60 16Z" fill="#fef9c3" stroke="#ca8a04" stroke-width="6"/><ellipse cx="48" cy="48" rx="7" ry="12" transform="rotate(-18 48 48)" fill="#ffffff"/></svg>`,
+      jersei: `<svg viewBox="0 0 120 120" fill="none"><path d="M36 24L14 48L28 62L38 50V98H82V50L92 62L106 48L84 24C76 34 44 34 36 24Z" fill="#cbd5e1" stroke="#475569" stroke-width="6" stroke-linejoin="round"/><path d="M38 66H82M38 80H82" stroke="#ffffff" stroke-width="5" stroke-dasharray="6 6"/></svg>`,
+      ferradura: `<svg viewBox="0 0 120 120" fill="none"><path d="M32 24V66C32 88 46 102 60 102C74 102 88 88 88 66V24" stroke="#78350f" stroke-width="14" stroke-linecap="round"/><circle cx="32" cy="44" r="3" fill="#fde68a"/><circle cx="88" cy="44" r="3" fill="#fde68a"/><circle cx="36" cy="70" r="3" fill="#fde68a"/><circle cx="84" cy="70" r="3" fill="#fde68a"/></svg>`,
+      corona: `<svg viewBox="0 0 120 120" fill="none"><path d="M18 86L14 36L42 56L60 24L78 56L106 36L102 86Z" fill="#facc15" stroke="#b45309" stroke-width="6" stroke-linejoin="round"/><rect x="18" y="84" width="84" height="14" rx="6" fill="#eab308" stroke="#b45309" stroke-width="5"/></svg>`,
+      trompa: `<svg viewBox="0 0 120 120" fill="none"><path d="M32 24C54 24 64 42 64 74C64 92 78 96 86 84" stroke="#64748b" stroke-width="18" stroke-linecap="round"/><path d="M88 60L104 48M94 74L110 72M84 44L94 30" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/></svg>`,
+      arbre_alt: `<svg viewBox="0 0 120 120" fill="none"><rect x="52" y="54" width="16" height="54" rx="4" fill="#92400e"/><circle cx="60" cy="40" r="28" fill="#22c55e" stroke="#15803d" stroke-width="5"/><circle cx="38" cy="48" r="18" fill="#4ade80" stroke="#15803d" stroke-width="4"/><circle cx="82" cy="48" r="18" fill="#4ade80" stroke="#15803d" stroke-width="4"/></svg>`,
+      platan: `<svg viewBox="0 0 120 120" fill="none"><path d="M24 78C36 102 84 96 96 42C100 28 88 22 82 32C72 64 44 74 28 66C20 62 18 70 24 78Z" fill="#facc15" stroke="#ca8a04" stroke-width="6" stroke-linejoin="round"/></svg>`,
+      onades: `<svg viewBox="0 0 120 120" fill="none"><path d="M12 48Q28 32 44 48T76 48T108 48" stroke="#0284c7" stroke-width="9" stroke-linecap="round"/><path d="M12 72Q28 56 44 72T76 72T108 72" stroke="#38bdf8" stroke-width="9" stroke-linecap="round"/><path d="M12 94Q28 78 44 94T76 94T108 94" stroke="#0ea5e9" stroke-width="9" stroke-linecap="round"/></svg>`,
+      closca: `<svg viewBox="0 0 120 120" fill="none"><path d="M18 82C18 34 102 34 102 82Z" fill="#4ade80" stroke="#15803d" stroke-width="6"/><polygon points="44,54 60,44 76,54 76,72 44,72" fill="#22c55e" stroke="#15803d" stroke-width="4"/></svg>`,
+      nenufar: `<svg viewBox="0 0 120 120" fill="none"><ellipse cx="60" cy="76" rx="46" ry="26" fill="#22c55e" stroke="#15803d" stroke-width="5"/><path d="M60 76L98 64L104 82Z" fill="#38bdf8"/><circle cx="52" cy="54" r="12" fill="#f472b6"/><circle cx="68" cy="54" r="12" fill="#f472b6"/><circle cx="60" cy="46" r="10" fill="#fde047"/></svg>`,
+      niu: `<svg viewBox="0 0 120 120" fill="none"><path d="M18 62C18 92 40 102 60 102C80 102 102 92 102 62Z" fill="#b45309" stroke="#78350f" stroke-width="6"/><ellipse cx="46" cy="56" rx="11" ry="14" fill="#bae6fd" stroke="#0284c7" stroke-width="4"/><ellipse cx="74" cy="56" rx="11" ry="14" fill="#bae6fd" stroke="#0284c7" stroke-width="4"/></svg>`,
+      flor: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 66V106" stroke="#16a34a" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="28" r="16" fill="#f472b6"/><circle cx="84" cy="46" r="16" fill="#f472b6"/><circle cx="36" cy="46" r="16" fill="#f472b6"/><circle cx="74" cy="70" r="16" fill="#f472b6"/><circle cx="46" cy="70" r="16" fill="#f472b6"/><circle cx="60" cy="50" r="14" fill="#facc15"/></svg>`,
+      corretja: `<svg viewBox="0 0 120 120" fill="none"><circle cx="34" cy="36" r="16" stroke="#ef4444" stroke-width="8"/><path d="M46 48C62 66 72 82 94 94" stroke="#ef4444" stroke-width="8" stroke-linecap="round"/><circle cx="96" cy="96" r="8" fill="#facc15" stroke="#b45309" stroke-width="4"/></svg>`,
+      peix_plat: `<svg viewBox="0 0 120 120" fill="none"><ellipse cx="60" cy="84" rx="44" ry="16" fill="#e2e8f0" stroke="#64748b" stroke-width="5"/><path d="M30 62C42 46 66 46 80 58L94 48V74L80 64C66 76 42 76 30 62Z" fill="#38bdf8" stroke="#0284c7" stroke-width="5"/></svg>`,
+      formatge: `<svg viewBox="0 0 120 120" fill="none"><polygon points="16,84 104,84 104,44 48,26 16,50" fill="#fde047" stroke="#ca8a04" stroke-width="6" stroke-linejoin="round"/><circle cx="46" cy="64" r="7" fill="#eab308"/><circle cx="74" cy="70" r="9" fill="#eab308"/><circle cx="82" cy="50" r="5" fill="#eab308"/></svg>`,
+      ploma: `<svg viewBox="0 0 120 120" fill="none"><path d="M26 96C34 54 62 22 96 18C94 52 72 82 26 96Z" fill="#60a5fa" stroke="#1d4ed8" stroke-width="6"/><path d="M22 102L88 26" stroke="#1e3a8a" stroke-width="5" stroke-linecap="round"/></svg>`,
+      herba: `<svg viewBox="0 0 120 120" fill="none"><path d="M24 98L18 46L38 82L48 30L60 80L74 28L82 82L102 44L96 98Z" fill="#4ade80" stroke="#15803d" stroke-width="6" stroke-linejoin="round"/></svg>`,
+      aletes: `<svg viewBox="0 0 120 120" fill="none"><path d="M22 60C44 26 78 26 98 60C78 94 44 94 22 60Z" fill="#bae6fd" stroke="#0284c7" stroke-width="6"/><path d="M50 38C58 50 58 70 50 82M68 38C76 50 76 70 68 82" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/></svg>`,
+      sol_sabana: `<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="28" fill="#facc15" stroke="#d97706" stroke-width="6"/><path d="M60 12V22M60 98V108M12 60H22M98 60H108M26 26L34 34M86 86L94 94M94 26L86 34M34 86L26 94" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/></svg>`,
+      trofeu: `<svg viewBox="0 0 140 140" fill="none"><path d="M42 22H98V58C98 80 84 94 70 94C56 94 42 80 42 58V22Z" fill="#facc15" stroke="#ca8a04" stroke-width="6"/><path d="M42 36H22C22 58 30 68 42 68M98 36H118C118 58 110 68 98 68" stroke="#ca8a04" stroke-width="6" stroke-linecap="round"/><line x1="70" y1="94" x2="70" y2="112" stroke="#ca8a04" stroke-width="8"/><rect x="44" y="112" width="52" height="14" rx="6" fill="#ca8a04"/></svg>`
+    };
+
+    function buildEightOptions(initialOptions, correctKey) {
+      const set = new Set(initialOptions);
+      set.add(correctKey);
+      for (let i = 0; i < ALL_ANIMAL_KEYS.length; i++) {
+        if (set.size >= 8) break;
+        set.add(ALL_ANIMAL_KEYS[i]);
+      }
+      return Array.from(set).slice(0, 8);
+    }
+
+    const SLIDES_DATA = [
+      { type: 'cover', narration: 'Hola! Benvingut i benvinguda al joc dels animals. Prem el botó jugar per aprendre i divertir-te amb els animals.' },
+      {
+        type: 'vocab', title: 'Casa i granja',
+        narration: 'Aquests són animals de casa i de granja: el gos fa bup-bup, el gat fa mèu, la vaca ens dona llet, la gallina pon ous, l’ovella té llana i el cavall galopa ràpid. Toca cada dibuix per escoltar-lo.',
+        items: ['gos', 'gat', 'vaca', 'gallina', 'ovella', 'cavall']
+      },
+      {
+        type: 'vocab', title: 'Animals salvatges',
+        narration: 'Aquests són animals salvatges: el lleó és el rei de la selva, l’elefant té una trompa llarga, la girafa té el coll molt llarg i el mico salta als arbres. Toca cada dibuix per escoltar-lo.',
+        items: ['lleo', 'elefant', 'girafa', 'mico']
+      },
+      {
+        type: 'vocab', title: 'Aigua i aire',
+        narration: 'Aquests animals viuen a l’aigua o volen pel cel: el peix neda a l’aigua, la tortuga porta closca, la granota salta i fa croac, l’ocell vola pel cel i la papallona té ales de colors. Toca cada dibuix per escoltar-lo.',
+        items: ['peix', 'tortuga', 'granota', 'ocell', 'papallona']
+      },
+      { type: 'quiz', num: 1,  stim: 'os_gos',     word: 'Os',         question: 'Quin animal rosega un os i fa bup-bup?', kw: 'os', correct: 'gos', options: buildEightOptions(['gos', 'gat', 'vaca', 'peix', 'ocell', 'lleo', 'tortuga', 'ovella'], 'gos') },
+      { type: 'quiz', num: 2,  stim: 'cabdell',    word: 'Mèu',        question: 'Quin animal de casa fa mèu i juga amb llana?', kw: 'mèu', correct: 'gat', options: buildEightOptions(['gos', 'gat', 'gallina', 'mico', 'peix', 'elefant', 'cavall', 'granota'], 'gat') },
+      { type: 'quiz', num: 3,  stim: 'llet',       word: 'Llet',       question: 'Quin animal de granja ens dona llet?', kw: 'llet', correct: 'vaca', options: buildEightOptions(['vaca', 'peix', 'papallona', 'lleo', 'ocell', 'gos', 'tortuga', 'mico'], 'vaca') },
+      { type: 'quiz', num: 4,  stim: 'ou',         word: 'Ous',        question: 'Quin animal de granja pon ous?', kw: 'ous', correct: 'gallina', options: buildEightOptions(['gallina', 'gat', 'elefant', 'cavall', 'gos', 'girafa', 'vaca', 'peix'], 'gallina') },
+      { type: 'quiz', num: 5,  stim: 'jersei',     word: 'Llana',      question: 'Quin animal de granja està cobert de llana suau?', kw: 'llana', correct: 'ovella', options: buildEightOptions(['ovella', 'peix', 'lleo', 'ocell', 'granota', 'tortuga', 'mico', 'elefant'], 'ovella') },
+      { type: 'quiz', num: 6,  stim: 'ferradura',  word: 'Galopar',    question: 'Quin animal fort galopa molt ràpid?', kw: 'galopa', correct: 'cavall', options: buildEightOptions(['cavall', 'tortuga', 'peix', 'papallona', 'gallina', 'granota', 'gat', 'ovella'], 'cavall') },
+      { type: 'quiz', num: 7,  stim: 'corona',     word: 'Selva',      question: 'Quin animal té una gran crinera i és el rei de la selva?', kw: 'crinera', correct: 'lleo', options: buildEightOptions(['lleo', 'ovella', 'peix', 'ocell', 'gallina', 'tortuga', 'granota', 'gat'], 'lleo') },
+      { type: 'quiz', num: 8,  stim: 'trompa',     word: 'Trompa',     question: 'Quin animal molt gran té una trompa llarga?', kw: 'trompa', correct: 'elefant', options: buildEightOptions(['elefant', 'gos', 'papallona', 'peix', 'gat', 'gallina', 'granota', 'ocell'], 'elefant') },
+      { type: 'quiz', num: 9,  stim: 'arbre_alt',  word: 'Coll llarg', question: 'Quin animal té el coll molt llarg per menjar fulles?', kw: 'coll', correct: 'girafa', options: buildEightOptions(['girafa', 'tortuga', 'peix', 'granota', 'gos', 'gallina', 'papallona', 'gat'], 'girafa') },
+      { type: 'quiz', num: 10, stim: 'platan',     word: 'Plàtan',     question: 'A quin animal li agraden els plàtans i salta als arbres?', kw: 'plàtans', correct: 'mico', options: buildEightOptions(['mico', 'vaca', 'peix', 'tortuga', 'ovella', 'cavall', 'gallina', 'elefant'], 'mico') },
+      { type: 'quiz', num: 11, stim: 'onades',     word: 'Aigua',      question: 'Quin animal viu i neda dins de l’aigua?', kw: 'neda', correct: 'peix', options: buildEightOptions(['peix', 'lleo', 'girafa', 'cavall', 'ovella', 'ocell', 'gos', 'mico'], 'peix') },
+      { type: 'quiz', num: 12, stim: 'closca',     word: 'Closca',     question: 'Quin animal camina a poc a poc i porta una closca?', kw: 'closca', correct: 'tortuga', options: buildEightOptions(['tortuga', 'cavall', 'ocell', 'lleo', 'mico', 'gat', 'papallona', 'gos'], 'tortuga') },
+      { type: 'quiz', num: 13, stim: 'nenufar',    word: 'Croac',      question: 'Quin animal verd salta i fa croac?', kw: 'croac', correct: 'granota', options: buildEightOptions(['granota', 'elefant', 'vaca', 'lleo', 'cavall', 'girafa', 'ovella', 'gallina'], 'granota') },
+      { type: 'quiz', num: 14, stim: 'niu',        word: 'Niu',        question: 'Quin animal fa un niu als arbres i vola pel cel?', kw: 'niu', correct: 'ocell', options: buildEightOptions(['ocell', 'peix', 'vaca', 'elefant', 'tortuga', 'gos', 'cavall', 'lleo'], 'ocell') },
+      { type: 'quiz', num: 15, stim: 'flor',       word: 'Flors',      question: 'Quin insecte amb ales de colors vola sobre les flors?', kw: 'ales', correct: 'papallona', options: buildEightOptions(['papallona', 'elefant', 'vaca', 'gos', 'tortuga', 'cavall', 'lleo', 'ovella'], 'papallona') },
+      { type: 'quiz', num: 16, stim: 'corretja',   word: 'Passejar',   question: 'Quin animal de companyia traiem a passejar amb corretja?', kw: 'passejar', correct: 'gos', options: buildEightOptions(['gos', 'peix', 'lleo', 'girafa', 'elefant', 'papallona', 'granota', 'ocell'], 'gos') },
+      { type: 'quiz', num: 17, stim: 'peix_plat',  word: 'Peixet',     question: 'Quin animal de casa li agrada el peix i dorm molt?', kw: 'casa', correct: 'gat', options: buildEightOptions(['gat', 'cavall', 'vaca', 'ovella', 'girafa', 'elefant', 'tortuga', 'granota'], 'gat') },
+      { type: 'quiz', num: 18, stim: 'formatge',   word: 'Formatge',   question: 'De la llet de quin animal fem el formatge?', kw: 'formatge', correct: 'vaca', options: buildEightOptions(['vaca', 'ocell', 'peix', 'mico', 'granota', 'papallona', 'lleo', 'tortuga'], 'vaca') },
+      { type: 'quiz', num: 19, stim: 'ploma',      word: 'Plomes',     question: 'Quin animal té bec, plomes i canta al matí?', kw: 'plomes', correct: 'ocell', options: buildEightOptions(['ocell', 'gos', 'gat', 'peix', 'elefant', 'girafa', 'granota', 'vaca'], 'ocell') },
+      { type: 'quiz', num: 20, stim: 'trompa',     word: 'Dutxa',      question: 'Quin animal es dutxa llançant aigua amb la trompa?', kw: 'aigua', correct: 'elefant', options: buildEightOptions(['elefant', 'gat', 'gallina', 'papallona', 'ovella', 'ocell', 'mico', 'gos'], 'elefant') },
+      { type: 'quiz', num: 21, stim: 'herba',      word: 'Prat',       question: 'Quin animal blanc i llanut menja herba al prat?', kw: 'prat', correct: 'ovella', options: buildEightOptions(['ovella', 'peix', 'mico', 'ocell', 'lleo', 'papallona', 'granota', 'tortuga'], 'ovella') },
+      { type: 'quiz', num: 22, stim: 'aletes',     word: 'Aletes',     question: 'Quin animal té aletes per nedar sota l’aigua?', kw: 'aletes', correct: 'peix', options: buildEightOptions(['peix', 'gos', 'cavall', 'girafa', 'gallina', 'mico', 'lleo', 'vaca'], 'peix') },
+      { type: 'quiz', num: 23, stim: 'sol_sabana', word: 'Sabana',     question: 'Quin animal salvatge rugeix molt fort a la sabana?', kw: 'rugeix', correct: 'lleo', options: buildEightOptions(['lleo', 'papallona', 'peix', 'gallina', 'tortuga', 'granota', 'ovella', 'gat'], 'lleo') },
+      { type: 'end', narration: 'Molt bé! Has acabat totes les activitats dels animals. Enhorabona!' }
+    ];
+
+    /* Coordenades dels 12 animals al paisatge interactiu (Toca l'animal & Puzzle) */
+    const SCENE_SPOTS = [
+      { key: 'ocell',     cx: 120, cy: 78 },
+      { key: 'papallona', cx: 280, cy: 84 },
+      { key: 'mico',      cx: 455, cy: 96 },
+      { key: 'girafa',    cx: 605, cy: 112 },
+      { key: 'lleo',      cx: 560, cy: 215 },
+      { key: 'elefant',   cx: 425, cy: 222 },
+      { key: 'vaca',      cx: 115, cy: 210 },
+      { key: 'ovella',    cx: 265, cy: 212 },
+      { key: 'gos',       cx: 105, cy: 325 },
+      { key: 'gat',       cx: 235, cy: 328 },
+      { key: 'granota',   cx: 410, cy: 330 },
+      { key: 'peix',      cx: 565, cy: 332 }
+    ];
+
+    function getInnerSvgPaths(key) {
+      const raw = ANIMAL_SVGS[key] || '';
+      const start = raw.indexOf('>');
+      const end = raw.lastIndexOf('</svg>');
+      if (start < 0 || end < 0) return '';
+      return raw.slice(start + 1, end);
+    }
+
+    function buildTouchSceneSvg() {
+      const zones = SCENE_SPOTS.map(function (sp) {
+        const meta = ANIMAL_META[sp.key];
+        const inner = getInnerSvgPaths(sp.key).replace(/currentColor/g, meta.color);
+        return `
+          <g class="animal-zone" data-part="${sp.key}" onclick="handleTouchZoneClick('${sp.key}', this)" transform="translate(${sp.cx}, ${sp.cy})">
+            <circle class="zone-ring" cx="0" cy="0" r="46"/>
+            <g transform="translate(-38, -38) scale(0.63)" style="color:${meta.color};">${inner}</g>
+          </g>`;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 700 400" role="img" aria-label="Paisatge interactiu amb animals">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#e0f2fe"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="700" height="400" fill="url(#skyGrad)"/>
+          <circle cx="635" cy="48" r="28" fill="#fde047"/>
+          <ellipse cx="195" cy="46" rx="44" ry="18" fill="#ffffff" opacity="0.85"/>
+          <ellipse cx="385" cy="54" rx="50" ry="20" fill="#ffffff" opacity="0.85"/>
+          <!-- Turons i prat -->
+          <path d="M0 175 Q180 125 360 170 T700 165 L700 400 L0 400 Z" fill="#86efac"/>
+          <path d="M0 245 Q220 205 420 245 T700 240 L700 400 L0 400 Z" fill="#4ade80"/>
+          <!-- Bassa / riu -->
+          <ellipse cx="505" cy="336" rx="185" ry="60" fill="#38bdf8" stroke="#0284c7" stroke-width="4"/>
+          ${zones}
+        </svg>`;
+    }
+
+    function buildPuzzleSceneSvg() {
+      const slots = SCENE_SPOTS.map(function (sp) {
+        const meta = ANIMAL_META[sp.key];
+        const inner = getInnerSvgPaths(sp.key).replace(/currentColor/g, meta.color);
+        const hintInner = getInnerSvgPaths(sp.key).replace(/currentColor/g, '#475569');
+        return `
+          <g class="pz-slot-group" data-part="${sp.key}" transform="translate(${sp.cx}, ${sp.cy})">
+            <circle id="pz-slot-${sp.key}" class="puzzle-slot" data-part="${sp.key}" onclick="placePuzzlePiece('${sp.key}')" cx="0" cy="0" r="46"/>
+            <g id="pz-hint-${sp.key}" class="pz-slot-hint" transform="translate(-36, -36) scale(0.6)">${hintInner}</g>
+            <g id="pz-art-${sp.key}" class="pz-art-layer" transform="translate(-38, -38) scale(0.63)">${inner}</g>
+          </g>`;
+      }).join('');
+
+      return `
+        <svg id="pzSvgBoard" viewBox="0 0 700 400" role="img" aria-label="Tauler del puzzle dels animals">
+          <rect x="0" y="0" width="700" height="400" fill="#e0f2fe"/>
+          <circle cx="640" cy="46" r="24" fill="#fde047"/>
+          <path d="M0 175 Q180 125 360 170 T700 165 L700 400 L0 400 Z" fill="#bbf7d0"/>
+          <path d="M0 245 Q220 205 420 245 T700 240 L700 400 L0 400 Z" fill="#86efac"/>
+          <ellipse cx="505" cy="336" rx="185" ry="60" fill="#7dd3fc" stroke="#0284c7" stroke-width="3"/>
+          ${slots}
+        </svg>`;
+    }
+
+    window.TOPIC_CONFIG = {
+      storageKey: 'siei_els_animals_prefs_v1',
+      title: 'Els animals',
+      diplomaTopicName: 'Els animals',
+      coverStimKey: 'portada_animals',
+      coverStimStyle: 'width:clamp(120px,22vw,180px);height:clamp(120px,22vw,180px);',
+      itemsSvg: ANIMAL_SVGS,
+      itemsMeta: ANIMAL_META,
+      stimSvgs: STIM_SVGS,
+      slidesData: SLIDES_DATA,
+      phoneticReplacements: [],
+      touchGame: {
+        btnLabel: '🐾 Toca l\'animal',
+        ariaLabel: 'Mini-joc Toca l\'animal',
+        progressEmoji: '🐾',
+        wrapClass: 'touch-scene-wrap',
+        zoneSelector: '.animal-zone',
+        items: SCENE_SPOTS.map(function (s) { return s.key; }),
+        doneText: '🎉 Molt bé! Has tocat tots els animals!',
+        doneSpeech: 'Molt bé! Has tocat tots els animals!',
+        buildSvg: buildTouchSceneSvg
+      },
+      puzzleGame: {
+        btnLabel: '🧩 Puzzle d\'animals',
+        ariaLabel: 'Puzzle dels animals',
+        introSpeech: 'Puzzle dels animals! Tria cada animal i col·loca’l al seu lloc.',
+        feedbackInit: 'Arrossega cada animal al seu lloc (o toca’l i toca la seva silueta)!',
+        feedbackSelectFirst: 'Primer tria un animal de la dreta!',
+        panelTitle: 'Animals per col·locar:',
+        doneText: '🎉 Enhorabona! Has col·locat tots els animals!',
+        doneSpeech: 'Enhorabona! Has col·locat tots els animals!',
+        difficulties: {
+          easy:   ['ocell', 'vaca', 'gos', 'lleo', 'granota', 'peix'],
+          normal: ['ocell', 'papallona', 'vaca', 'ovella', 'gos', 'lleo', 'granota', 'peix'],
+          extra:  ['ocell', 'papallona', 'mico', 'girafa', 'lleo', 'elefant', 'vaca', 'ovella', 'gos', 'gat', 'granota', 'peix']
+        },
+        colors: null,
+        buildSvg: buildPuzzleSceneSvg
+      },
+      memoryLevels: {
+        easy:   ['gos', 'gat', 'vaca'],
+        normal: ['gos', 'gat', 'vaca', 'lleo', 'peix', 'papallona'],
+        extra:  ['gos', 'gat', 'vaca', 'lleo', 'elefant', 'peix', 'tortuga', 'papallona']
+      }
+    };
+  </script>
+  <script src="engine.js"></script>
+</body>
+</html>

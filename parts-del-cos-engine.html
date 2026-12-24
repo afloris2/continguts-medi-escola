@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Les parts del cos (SIEI) · Fase 2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="engine.css">
+  <style>
+    /* Animacions discretes i representatives de les icones */
+    @keyframes animHeartbeat {
+      0%, 100% { transform: scale(1); }
+      20% { transform: scale(1.22); }
+      40% { transform: scale(0.96); }
+      60% { transform: scale(1.18); }
+    }
+    @keyframes animVibrate {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-10deg) translateX(-3px); }
+      40% { transform: rotate(10deg) translateX(3px); }
+      60% { transform: rotate(-8deg) translateX(-2px); }
+      80% { transform: rotate(8deg) translateX(2px); }
+    }
+    @keyframes animNod {
+      0%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-7px); }
+      60% { transform: translateY(4px); }
+    }
+    @keyframes animBreathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14, 1.08); }
+    }
+    @keyframes animWave {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(14deg); }
+      55% { transform: rotate(-10deg); }
+      80% { transform: rotate(8deg); }
+    }
+
+    .anim-icon-cor svg { animation: animHeartbeat 0.85s ease-in-out 2; transform-origin: center; }
+    .anim-icon-orelles svg, .anim-icon-ossos svg { animation: animVibrate 0.6s ease-in-out 2; transform-origin: center; }
+    .anim-icon-nas svg, .anim-icon-cap svg, .anim-icon-ulls svg, .anim-icon-boca svg { animation: animNod 0.65s ease-in-out 2; transform-origin: center; }
+    .anim-icon-pulmons svg, .anim-icon-panxa svg, .anim-icon-tronc svg { animation: animBreathe 0.9s ease-in-out 2; transform-origin: center; }
+    .anim-icon-mans svg, .anim-icon-bracos svg, .anim-icon-peus svg, .anim-icon-cames svg, .anim-icon-cervell svg { animation: animWave 0.7s ease-in-out 2; transform-origin: center; }
+  </style>
+</head>
+<body class="use-color-hints">
+  <div id="srAnnouncer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="scanIndicator" class="scan-indicator" aria-hidden="true">🔘 Escombrat actiu · Espai / Enter</div>
+
+  <div class="app-shell">
+    <main class="stage" id="stage" aria-live="polite"></main>
+
+    <nav class="nav-bar" aria-label="Navegació de la presentació">
+      <div class="nav-group">
+        <a class="nav-btn" href="index.html" title="Tornar a l'índex de temes" aria-label="Tornar a l'índex de temes">⬅️ Índex</a>
+        <button class="nav-btn" id="btnHome" type="button" onclick="goHomeMenu()" title="Tornar al menú principal" aria-label="Tornar al menú principal">🏠 Inici</button>
+        <button class="nav-btn" id="btnPrev" type="button" onclick="prevSlide()" disabled>← Anterior</button>
+        <div class="progress-pill" id="progressText">1 / 28</div>
+        <button class="nav-btn accent" id="btnNext" type="button" onclick="nextSlide()">Següent →</button>
+      </div>
+
+      <div class="nav-group">
+        <button class="nav-btn is-active" id="btnColors" type="button" onclick="toggleColors()">🎨 Colors</button>
+        <button class="nav-btn" id="btnLabels" type="button" onclick="toggleLabels()">🏷️ Noms</button>
+        <button class="nav-btn is-active" id="btnImages" type="button" onclick="toggleImages()">🖼️ Imatges</button>
+        <button class="nav-btn" id="btnScanQuick" type="button" onclick="toggleScanning()" title="Activar o desactivar l'escombrat amb polsador" aria-pressed="false">🔘 Polsador</button>
+        <button class="nav-btn" id="btnRepeat" type="button" onclick="speakCurrentSlide()">🔁 Escoltar</button>
+        <button class="nav-btn" id="btnA11y" type="button" onclick="toggleA11yPanel()" aria-expanded="false" aria-controls="a11yPanel">⚙️ Accessibilitat</button>
+        <button class="nav-btn" id="btnFullscreen" type="button" onclick="toggleFullscreen()">⛶ Pantalla</button>
+      </div>
+    </nav>
+  </div>
+
+  <div class="a11y-backdrop" id="a11yBackdrop" onclick="toggleA11yPanel(false)"></div>
+  <aside class="a11y-panel" id="a11yPanel" role="dialog" aria-label="Opcions d'accessibilitat">
+    <div class="a11y-panel-header">
+      <span>⚙️ Accessibilitat</span>
+      <button class="a11y-close" type="button" onclick="toggleA11yPanel(false)" aria-label="Tancar panell">✕</button>
+    </div>
+
+    <div class="a11y-row">
+      <span>🗣️ Veu</span>
+      <button class="nav-btn is-active" id="btnVoice" type="button" onclick="toggleVoice()">Activada</button>
+    </div>
+    <div class="a11y-row">
+      <span>🐢 Velocitat veu</span>
+      <button class="nav-btn" id="btnRate" type="button" onclick="toggleRate()">Normal</button>
+    </div>
+    <div class="a11y-row">
+      <span>🔔 Efectes sonors</span>
+      <button class="nav-btn is-active" id="btnSfx" type="button" onclick="toggleSfx()">Activats</button>
+    </div>
+    <div class="a11y-row">
+      <span>⏱️ Avanç</span>
+      <button class="nav-btn is-active" id="btnAutoAdvance" type="button" onclick="toggleAutoAdvance()">Automàtic</button>
+    </div>
+    <div class="a11y-row">
+      <span>🔤 Tipografia</span>
+      <button class="nav-btn" id="btnFont" type="button" onclick="toggleDyslexiaFont()">Normal</button>
+    </div>
+    <div class="a11y-row">
+      <span>📏 Mida text</span>
+      <div class="a11y-size-group">
+        <button class="nav-btn" id="btnTextDown" type="button" onclick="changeTextScale(-0.1)" aria-label="Reduir text">A-</button>
+        <span id="textScaleVal" style="font-size:0.85rem;min-width:40px;text-align:center;">100%</span>
+        <button class="nav-btn" id="btnTextUp" type="button" onclick="changeTextScale(0.1)" aria-label="Augmentar text">A+</button>
+      </div>
+    </div>
+    <div class="a11y-row">
+      <span>🧩 Síl·labes</span>
+      <button class="nav-btn" id="btnSyllables" type="button" onclick="toggleSyllables()">Desactivat</button>
+    </div>
+    <div class="a11y-row">
+      <span>AA Majúscules</span>
+      <button class="nav-btn" id="btnUppercase" type="button" onclick="toggleUppercase()">Desactivat</button>
+    </div>
+    <div class="a11y-row">
+      <span>🌓 Contrast / Fons</span>
+      <button class="nav-btn" id="btnBgMode" type="button" onclick="cycleBgMode()">Blanc</button>
+    </div>
+    <div class="a11y-row">
+      <span>✨ Animacions</span>
+      <button class="nav-btn is-active" id="btnMotion" type="button" onclick="toggleMotion()">Activades</button>
+    </div>
+    <hr style="border:none;border-top:2px solid var(--card-border);margin:4px 0;">
+    <div class="a11y-row">
+      <span>🎯 Opcions</span>
+      <div class="a11y-size-group" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="nav-btn" id="btnOpt2" type="button" onclick="setOptionCount(2)" style="padding:7px 10px;">2</button>
+        <button class="nav-btn" id="btnOpt4" type="button" onclick="setOptionCount(4)" style="padding:7px 10px;">4</button>
+        <button class="nav-btn" id="btnOpt6" type="button" onclick="setOptionCount(6)" style="padding:7px 10px;">6</button>
+        <button class="nav-btn is-active" id="btnOpt8" type="button" onclick="setOptionCount(8)" style="padding:7px 10px;">8</button>
+        <button class="nav-btn" id="btnOpt15" type="button" onclick="setOptionCount(15)" style="padding:7px 10px;">15</button>
+      </div>
+    </div>
+    <div class="a11y-row">
+      <span>🔀 Ordre aleatori</span>
+      <button class="nav-btn is-active" id="btnShuffle" type="button" onclick="toggleShuffle()">Activat</button>
+    </div>
+    <div class="a11y-row">
+      <span>💡 Pista (2 errors)</span>
+      <button class="nav-btn is-active" id="btnHint" type="button" onclick="toggleProgressiveHint()">Activada</button>
+    </div>
+    <hr style="border:none;border-top:2px solid var(--card-border);margin:4px 0;">
+    <div class="a11y-row">
+      <span>🔘 Escombrat (polsador)</span>
+      <button class="nav-btn" id="btnScanToggle" type="button" onclick="toggleScanning()">Desactivat</button>
+    </div>
+    <div class="a11y-row">
+      <span>⏩ Velocitat escombrat</span>
+      <div class="a11y-size-group" style="gap:4px;">
+        <button class="nav-btn" id="btnScanSlow" type="button" onclick="setScanSpeed(2500)" style="padding:7px 9px;">Lenta</button>
+        <button class="nav-btn is-active" id="btnScanNorm" type="button" onclick="setScanSpeed(1600)" style="padding:7px 9px;">Normal</button>
+        <button class="nav-btn" id="btnScanFast" type="button" onclick="setScanSpeed(1000)" style="padding:7px 9px;">Ràpida</button>
+      </div>
+    </div>
+    <div class="a11y-row">
+      <span>⏱️ Temps</span>
+      <div class="a11y-size-group" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="nav-btn is-active" id="btnTime60" type="button" onclick="setTimedDuration(60)" style="padding:7px 8px;">60"</button>
+        <button class="nav-btn" id="btnTime90" type="button" onclick="setTimedDuration(90)" style="padding:7px 8px;">90"</button>
+        <button class="nav-btn" id="btnTime120" type="button" onclick="setTimedDuration(120)" style="padding:7px 8px;">120"</button>
+        <button class="nav-btn" id="btnTime240" type="button" onclick="setTimedDuration(240)" style="padding:7px 8px;">240"</button>
+        <button class="nav-btn" id="btnTime480" type="button" onclick="setTimedDuration(480)" style="padding:7px 8px;">480"</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="diploma-backdrop" id="diplomaBackdrop" role="dialog" aria-label="Diploma de les parts del cos">
+    <div class="diploma-card">
+      <div style="font-size:3rem;">🏆</div>
+      <div class="diploma-title">Diploma d'or</div>
+      <div style="font-size:1.1rem;font-weight:700;color:#475569;">Aquest diploma és per a:</div>
+      <input type="text" class="diploma-name-input" id="diplomaNameInput" placeholder="Escriu el nom de l'alumne/a" aria-label="Nom de l'alumne o alumna">
+      <div style="font-size:1.05rem;font-weight:700;color:#334155;">Per haver completat les activitats de <strong>Les parts del cos</strong></div>
+      <div class="diploma-stats" id="diplomaStats">★ 0 / 23 encerts al 1r intent</div>
+      <div class="diploma-stars" id="diplomaStars"></div>
+      <div class="diploma-date" id="diplomaDate"></div>
+      <div class="diploma-actions">
+        <button class="btn btn-primary" type="button" onclick="window.print()">🖨️ Imprimir / PDF</button>
+        <button class="btn btn-secondary" type="button" style="background:#e2e8f0;color:#0f172a;border-color:#cbd5e1;" onclick="copyDiplomaSummary()">📋 Copiar resum</button>
+        <button class="btn btn-secondary" type="button" style="background:#f1f5f9;color:#0f172a;border-color:#cbd5e1;" onclick="closeDiplomaModal()">✕ Tancar</button>
+      </div>
+    </div>
+  </div>
+
+    <script>
+    const BODY_SVGS = {
+      ulls: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 60C25 32 45 24 60 24C75 24 95 32 108 60C95 88 75 96 60 96C45 96 25 88 12 60Z" fill="none"/><circle cx="60" cy="60" r="20" fill="none"/><circle cx="60" cy="60" r="9" fill="currentColor" stroke="none"/><circle cx="66" cy="54" r="3" fill="#ffffff" stroke="none"/></svg>`,
+      orelles: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M38 46C38 22 82 20 82 48C82 68 62 72 62 86C62 98 44 102 40 90" fill="none"/><path d="M52 46C52 34 68 34 68 48C68 58 56 62 56 72" fill="none"/><circle cx="52" cy="76" r="4" fill="currentColor" stroke="none"/></svg>`,
+      nas: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M58 18L44 74C41 86 50 94 60 94C70 94 79 86 76 74L68 52" fill="none"/><path d="M38 80C32 82 32 92 42 92" fill="none"/><path d="M82 80C88 82 88 92 78 92" fill="none"/></svg>`,
+      boca: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 56C30 42 46 42 60 48C74 42 90 42 104 56C96 84 78 94 60 94C42 94 24 84 16 56Z" fill="none"/><path d="M24 58H96" fill="none"/><path d="M40 78C48 72 72 72 80 78" fill="none"/><line x1="46" y1="58" x2="46" y2="68"/><line x1="60" y1="58" x2="60" y2="68"/><line x1="74" y1="58" x2="74" y2="68"/></svg>`,
+      mans: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M34 62V34C34 28 44 28 44 34V54" fill="none"/><path d="M44 54V22C44 16 54 16 54 22V52" fill="none"/><path d="M54 52V18C54 12 64 12 64 18V52" fill="none"/><path d="M64 52V28C64 22 74 22 74 28V64" fill="none"/><path d="M34 62L22 52C17 48 12 56 18 62L36 86C42 96 52 102 64 102C80 102 90 88 90 70V54C90 48 80 48 80 54V64" fill="none"/></svg>`,
+      bracos: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 92H64C84 92 98 78 98 58C98 42 86 30 72 30L66 44C76 44 82 50 82 58C82 68 74 74 64 74H48" fill="none"/><path d="M46 74C46 58 60 52 70 58" fill="none"/><circle cx="72" cy="30" r="8" fill="currentColor" stroke="none"/></svg>`,
+      peus: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 26C32 26 24 40 28 58C30 70 40 78 44 92C46 100 58 100 60 90C62 78 68 68 70 54C72 38 60 26 44 26Z" fill="none"/><circle cx="78" cy="30" r="6" fill="currentColor" stroke="none"/><circle cx="88" cy="40" r="5" fill="currentColor" stroke="none"/><circle cx="94" cy="52" r="4.5" fill="currentColor" stroke="none"/><circle cx="96" cy="64" r="4" fill="currentColor" stroke="none"/></svg>`,
+      cames: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 18L44 62L42 96H62" fill="none"/><path d="M68 18L76 62L74 96H94" fill="none"/><line x1="30" y1="18" x2="76" y2="18"/></svg>`,
+      cap: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="60" cy="56" r="34" fill="none"/><circle cx="48" cy="50" r="4" fill="currentColor" stroke="none"/><circle cx="72" cy="50" r="4" fill="currentColor" stroke="none"/><path d="M46 68C52 76 68 76 74 68" fill="none"/><path d="M48 90V104M72 90V104"/></svg>`,
+      tronc: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 28L22 44L34 54L38 96H82L86 54L98 44L84 28C76 36 44 36 36 28Z" fill="none"/><line x1="48" y1="54" x2="72" y2="54"/><line x1="52" y1="68" x2="68" y2="68"/></svg>`,
+      cor: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 100C60 100 16 74 16 42C16 26 28 16 42 16C50 16 56 22 60 28C64 22 70 16 78 16C92 16 104 26 104 42C104 74 60 100 60 100Z" fill="currentColor" fill-opacity="0.18"/></svg>`,
+      pulmons: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 16V56" fill="none"/><path d="M60 44L44 58" fill="none"/><path d="M60 44L76 58" fill="none"/><path d="M46 34C26 36 16 62 18 86C20 100 38 102 48 92C52 86 52 52 46 34Z" fill="currentColor" fill-opacity="0.15"/><path d="M74 34C94 36 104 62 102 86C100 100 82 102 72 92C68 86 68 52 74 34Z" fill="currentColor" fill-opacity="0.15"/></svg>`,
+      cervell: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M60 24C44 20 28 30 26 46C18 52 18 68 28 74C30 90 44 98 60 94" fill="currentColor" fill-opacity="0.15"/><path d="M60 24C76 20 92 30 94 46C102 52 102 68 92 74C90 90 76 98 60 94" fill="currentColor" fill-opacity="0.15"/><line x1="60" y1="24" x2="60" y2="94"/><path d="M36 52C44 52 48 60 40 66" fill="none"/><path d="M84 52C76 52 72 60 80 66" fill="none"/></svg>`,
+      ossos: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 74L74 32C70 24 74 16 84 18C92 20 94 28 88 34C96 34 102 42 100 50C98 58 88 60 82 54L40 96C44 104 40 110 30 108C22 106 20 98 26 92C18 92 12 84 14 76C16 68 26 66 32 74Z" fill="currentColor" fill-opacity="0.15"/></svg>`,
+      panxa: `<svg class="opt-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M34 24C22 46 22 76 36 96C48 106 72 106 84 96C98 76 98 46 86 24" fill="currentColor" fill-opacity="0.12"/><circle cx="60" cy="68" r="7" fill="currentColor" stroke="none"/></svg>`
+    };
+
+    const BODY_META = {
+      ulls:    { label: 'Ulls',    syllables: 'Ulls',      func: 'Per mirar',    color: '#0284c7' },
+      orelles: { label: 'Orelles', syllables: 'O·re·lles', func: 'Per escoltar', color: '#d97706' },
+      nas:     { label: 'Nas',     syllables: 'Nas',       func: 'Per olorar',   color: '#16a34a' },
+      boca:    { label: 'Boca',    syllables: 'Bo·ca',     func: 'Per menjar',   color: '#e11d48' },
+      mans:    { label: 'Mans',    syllables: 'Mans',      func: 'Per agafar',   color: '#2563eb' },
+      bracos:  { label: 'Braços',  syllables: 'Bra·ços',   func: 'Per moure',    color: '#0ea5e9' },
+      cames:   { label: 'Cames',   syllables: 'Ca·mes',    func: 'Per caminar',  color: '#7c3aed' },
+      peus:    { label: 'Peus',    syllables: 'Peus',      func: 'Per xutar',    color: '#9333ea' },
+      cap:     { label: 'Cap',     syllables: 'Cap',       func: 'A dalt de tot',color: '#f59e0b' },
+      tronc:   { label: 'Tronc',   syllables: 'Tronc',     func: 'El centre',    color: '#10b981' },
+      cor:     { label: 'Cor',     syllables: 'Cor',       func: 'Per bategar',  color: '#dc2626' },
+      pulmons: { label: 'Pulmons', syllables: 'Pul·mons',  func: 'Per respirar', color: '#0d9488' },
+      cervell: { label: 'Cervell', syllables: 'Cer·vell',  func: 'Per pensar',   color: '#ec4899' },
+      ossos:   { label: 'Ossos',   syllables: 'Os·sos',    func: 'Per sostenir', color: '#64748b' },
+      panxa:   { label: 'Panxa',   syllables: 'Pan·xa',    func: 'El melic',     color: '#f97316' }
+    };
+
+    const ALL_BODY_KEYS = Object.keys(BODY_SVGS);
+
+    function colorize(svgStr, color) {
+      return svgStr
+        .replace('class="opt-svg"', 'style="color:' + color + ';width:100%;height:100%;"')
+        .replace(/currentColor/g, color);
+    }
+
+    const STIM_SVGS = {
+      cos_huma: `<svg viewBox="0 0 140 160" fill="none"><circle cx="70" cy="28" r="20" fill="#fde68a" stroke="#f59e0b" stroke-width="5"/><circle cx="63" cy="25" r="3" fill="#0f172a"/><circle cx="77" cy="25" r="3" fill="#0f172a"/><path d="M62 34C66 39 74 39 78 34" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/><rect x="46" y="52" width="48" height="54" rx="18" fill="#38bdf8" stroke="#0284c7" stroke-width="5"/><path d="M46 62L22 86" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/><path d="M94 62L118 86" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/><path d="M56 106L52 146" stroke="#f97316" stroke-width="15" stroke-linecap="round"/><path d="M84 106L88 146" stroke="#f97316" stroke-width="15" stroke-linecap="round"/></svg>`,
+      musica: `<svg viewBox="0 0 120 120" fill="none"><path d="M44 84V28L96 18V74" stroke="#7c3aed" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="86" r="14" fill="#a78bfa" stroke="#7c3aed" stroke-width="6"/><circle cx="84" cy="76" r="14" fill="#a78bfa" stroke="#7c3aed" stroke-width="6"/></svg>`,
+      pilota: `<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="46" fill="#ffffff" stroke="#0f172a" stroke-width="7"/><polygon points="60,34 80,48 72,72 48,72 40,48" fill="#0f172a"/><path d="M60 34V14M80 48L102 42M72 72L86 94M48 72L34 94M40 48L18 42" stroke="#0f172a" stroke-width="6"/></svg>`,
+      ulleres: `<svg viewBox="0 0 120 120" fill="none"><rect x="12" y="42" width="40" height="30" rx="12" fill="#0ea5e9" stroke="#0f172a" stroke-width="6"/><rect x="68" y="42" width="40" height="30" rx="12" fill="#0ea5e9" stroke="#0f172a" stroke-width="6"/><path d="M52 54H68" stroke="#0f172a" stroke-width="6"/><path d="M12 52L22 36M108 52L98 36" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/></svg>`,
+      auriculars: `<svg viewBox="0 0 120 120" fill="none"><path d="M22 66C22 34 98 34 98 66" stroke="#2563eb" stroke-width="9" stroke-linecap="round"/><rect x="14" y="60" width="22" height="36" rx="10" fill="#60a5fa" stroke="#1d4ed8" stroke-width="5"/><rect x="84" y="60" width="22" height="36" rx="10" fill="#60a5fa" stroke="#1d4ed8" stroke-width="5"/></svg>`,
+      flor: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 66V106" stroke="#16a34a" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="28" r="16" fill="#f472b6"/><circle cx="84" cy="46" r="16" fill="#f472b6"/><circle cx="36" cy="46" r="16" fill="#f472b6"/><circle cx="74" cy="70" r="16" fill="#f472b6"/><circle cx="46" cy="70" r="16" fill="#f472b6"/><circle cx="60" cy="50" r="14" fill="#facc15"/></svg>`,
+      poma: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 28C42 18 18 34 22 64C26 94 46 106 60 98C74 106 94 94 98 64C102 34 78 18 60 28Z" fill="#ef4444" stroke="#b91c1c" stroke-width="5"/><path d="M60 26C60 14 70 10 74 10" stroke="#78350f" stroke-width="6" stroke-linecap="round"/><path d="M62 20C74 8 90 12 88 26C78 28 68 26 62 20Z" fill="#22c55e"/></svg>`,
+      guants: `<svg viewBox="0 0 120 120" fill="none"><path d="M36 92V48C36 28 84 28 84 48V92H36Z" fill="#ef4444" stroke="#991b1b" stroke-width="5"/><path d="M36 72L20 58C14 52 22 42 30 48L36 54" fill="#ef4444" stroke="#991b1b" stroke-width="5" stroke-linejoin="round"/><rect x="30" y="86" width="60" height="18" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="5"/></svg>`,
+      mitjons: `<svg viewBox="0 0 120 120" fill="none"><path d="M44 18H80V74C80 94 62 104 42 104C26 104 20 92 26 82C30 74 38 72 44 68V18Z" fill="#38bdf8" stroke="#0369a1" stroke-width="6"/><rect x="44" y="28" width="36" height="12" fill="#facc15"/></svg>`,
+      barret: `<svg viewBox="0 0 120 120" fill="none"><path d="M26 70C26 36 94 36 94 70" fill="#f97316" stroke="#c2410c" stroke-width="6"/><rect x="12" y="70" width="96" height="16" rx="8" fill="#fb923c" stroke="#c2410c" stroke-width="6"/><rect x="26" y="58" width="68" height="12" fill="#0f172a"/></svg>`,
+      samarreta: `<svg viewBox="0 0 120 120" fill="none"><path d="M34 22L12 42L28 58L38 48V100H82V48L92 58L108 42L86 22C78 32 42 32 34 22Z" fill="#10b981" stroke="#047857" stroke-width="6" stroke-linejoin="round"/></svg>`,
+      batec: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 102C60 102 16 74 16 42C16 26 28 16 42 16C50 16 56 22 60 28C64 22 70 16 78 16C92 16 104 26 104 42C104 74 60 102 60 102Z" fill="#ef4444" stroke="#b91c1c" stroke-width="5"/><path d="M22 58H42L50 40L62 74L72 52L78 58H98" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      vent: `<svg viewBox="0 0 120 120" fill="none"><path d="M16 44H78C92 44 92 24 76 24C68 24 64 30 64 34" stroke="#06b6d4" stroke-width="8" stroke-linecap="round"/><path d="M16 64H92C108 64 108 86 90 86C82 86 78 80 78 76" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/><path d="M16 84H58" stroke="#0ea5e9" stroke-width="8" stroke-linecap="round"/></svg>`,
+      bombeta: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 16C38 16 24 32 24 52C24 68 34 76 42 84H78C86 76 96 68 96 52C96 32 82 16 60 16Z" fill="#fde047" stroke="#ca8a04" stroke-width="6"/><rect x="44" y="84" width="32" height="16" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="5"/><line x1="48" y1="106" x2="72" y2="106" stroke="#475569" stroke-width="6" stroke-linecap="round"/></svg>`,
+      radiografia: `<svg viewBox="0 0 120 120" fill="none"><rect x="20" y="14" width="80" height="92" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="6"/><line x1="60" y1="26" x2="60" y2="94" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/><path d="M36 38H84M34 54H86M38 70H82M42 86H78" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/></svg>`,
+      raspall: `<svg viewBox="0 0 120 120" fill="none"><path d="M18 96L92 22" stroke="#0284c7" stroke-width="10" stroke-linecap="round"/><rect x="64" y="14" width="36" height="18" rx="6" transform="rotate(45 64 14)" fill="#f8fafc" stroke="#0284c7" stroke-width="5"/><path d="M74 30C80 22 92 24 94 34" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/></svg>`,
+      semafor: `<svg viewBox="0 0 120 120" fill="none"><rect x="38" y="10" width="44" height="100" rx="14" fill="#1e293b" stroke="#0f172a" stroke-width="5"/><circle cx="60" cy="34" r="11" fill="#ef4444"/><circle cx="60" cy="60" r="11" fill="#facc15"/><circle cx="60" cy="86" r="11" fill="#22c55e"/></svg>`,
+      llibre: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 32C44 24 22 26 14 34V94C24 86 44 86 60 94C76 86 96 86 106 94V34C98 26 76 24 60 32Z" fill="#dbeafe" stroke="#2563eb" stroke-width="6" stroke-linejoin="round"/><line x1="60" y1="32" x2="60" y2="94" stroke="#2563eb" stroke-width="6"/></svg>`,
+      campana: `<svg viewBox="0 0 120 120" fill="none"><path d="M60 18C38 18 28 36 28 58V78L18 90H102L92 78V58C92 36 82 18 60 18Z" fill="#facc15" stroke="#ca8a04" stroke-width="6" stroke-linejoin="round"/><circle cx="60" cy="96" r="10" fill="#ca8a04"/></svg>`,
+      gelat: `<svg viewBox="0 0 120 120" fill="none"><polygon points="40,56 80,56 60,108" fill="#f59e0b" stroke="#b45309" stroke-width="5" stroke-linejoin="round"/><circle cx="60" cy="36" r="20" fill="#f472b6"/><circle cx="46" cy="52" r="14" fill="#38bdf8"/><circle cx="74" cy="52" r="14" fill="#fef08a"/></svg>`,
+      bicicleta: `<svg viewBox="0 0 120 120" fill="none"><circle cx="30" cy="78" r="20" fill="none" stroke="#0f172a" stroke-width="7"/><circle cx="90" cy="78" r="20" fill="none" stroke="#0f172a" stroke-width="7"/><path d="M30 78L52 46H82L90 78M52 46L64 78H30M78 34H90" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      tisores: `<svg viewBox="0 0 120 120" fill="none"><circle cx="32" cy="84" r="14" fill="none" stroke="#0284c7" stroke-width="7"/><circle cx="32" cy="36" r="14" fill="none" stroke="#0284c7" stroke-width="7"/><path d="M44 42L100 84M44 78L100 36" stroke="#64748b" stroke-width="8" stroke-linecap="round"/></svg>`,
+      perfum: `<svg viewBox="0 0 120 120" fill="none"><rect x="30" y="48" width="60" height="58" rx="14" fill="#e879f9" stroke="#a21caf" stroke-width="6"/><rect x="46" y="32" width="28" height="16" rx="4" fill="#f5d0fe" stroke="#a21caf" stroke-width="5"/><rect x="52" y="18" width="16" height="14" rx="4" fill="#334155"/><path d="M82 22H96M88 14L98 10M88 30L98 34" stroke="#a21caf" stroke-width="4" stroke-linecap="round"/></svg>`,
+      melic: `<svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="46" fill="#fed7aa" stroke="#f97316" stroke-width="6"/><circle cx="60" cy="60" r="8" fill="#ea580c"/><path d="M40 34C50 42 70 42 80 34" stroke="#f97316" stroke-width="4" stroke-linecap="round"/></svg>`,
+      trofeu: `<svg viewBox="0 0 140 140" fill="none"><path d="M42 22H98V58C98 80 84 94 70 94C56 94 42 80 42 58V22Z" fill="#facc15" stroke="#ca8a04" stroke-width="6"/><path d="M42 36H22C22 58 30 68 42 68M98 36H118C118 58 110 68 98 68" stroke="#ca8a04" stroke-width="6" stroke-linecap="round"/><line x1="70" y1="94" x2="70" y2="112" stroke="#ca8a04" stroke-width="8"/><rect x="44" y="112" width="52" height="14" rx="6" fill="#ca8a04"/></svg>`
+    };
+
+    function buildEightOptions(initialOptions, correctKey) {
+      const set = new Set(initialOptions);
+      set.add(correctKey);
+      for (let i = 0; i < ALL_BODY_KEYS.length; i++) {
+        if (set.size >= 8) break;
+        set.add(ALL_BODY_KEYS[i]);
+      }
+      return Array.from(set).slice(0, 8);
+    }
+
+    const SLIDES_DATA = [
+      { type: 'cover', narration: 'Hola! Benvingut i benvinguda al joc de les parts del cos. Prem el botó començar per aprendre i jugar.' },
+      {
+        type: 'vocab', title: 'Cap i sentits',
+        narration: 'Aquestes són les parts del cap i dels sentits: el cap és a dalt de tot, els ulls serveixen per mirar, les orelles per escoltar, el nas per olorar i la boca per menjar. Toca cada dibuix per escoltar-lo.',
+        items: ['cap', 'ulls', 'orelles', 'nas', 'boca']
+      },
+      {
+        type: 'vocab', title: 'Cos i extremitats',
+        narration: 'Aquestes són les parts del cos i les extremitats: el tronc és el centre del cos, les mans serveixen per agafar i tocar coses, els braços per moure les mans, les cames per caminar i els peus per xutar la pilota. Toca cada dibuix per escoltar-lo.',
+        items: ['tronc', 'mans', 'bracos', 'cames', 'peus']
+      },
+      {
+        type: 'vocab', title: 'Interior del cos',
+        narration: 'A dins i al centre del nostre cos tenim parts molt importants: la panxa té el melic, el cor batega, els pulmons ens ajuden a respirar, el cervell ens fa pensar i els ossos sostenen el cos. Toca cada dibuix per escoltar-lo.',
+        items: ['panxa', 'cor', 'pulmons', 'cervell', 'ossos']
+      },
+      { type: 'quiz', num: 1, stim: 'musica', word: 'Música', question: 'Amb quina part del cos escoltem la música?', kw: 'escoltem', correct: 'orelles', options: buildEightOptions(['ulls', 'orelles', 'peus', 'nas', 'boca', 'mans', 'cames', 'cor'], 'orelles') },
+      { type: 'quiz', num: 2, stim: 'pilota', word: 'Pilota', question: 'Amb quina part del cos juguem a la pilota?', kw: 'juguem', correct: 'peus', options: buildEightOptions(['mans', 'peus', 'orelles', 'ulls', 'nas', 'boca', 'cap', 'tronc'], 'peus') },
+      { type: 'quiz', num: 3, stim: 'ulleres', word: 'Ulleres', question: 'A quina part del cos ens posem les ulleres?', kw: 'ulleres', correct: 'ulls', options: buildEightOptions(['nas', 'ulls', 'boca', 'mans', 'orelles', 'peus', 'cames', 'cor'], 'ulls') },
+      { type: 'quiz', num: 4, stim: 'auriculars', word: 'Auriculars', question: 'A quina part del cos ens posem els auriculars?', kw: 'auriculars', correct: 'orelles', options: buildEightOptions(['peus', 'ulls', 'orelles', 'nas', 'mans', 'boca', 'cap', 'ossos'], 'orelles') },
+      { type: 'quiz', num: 5, stim: 'flor', word: 'Olor', question: 'Amb quina part del cos olorem les flors?', kw: 'olorem', correct: 'nas', options: buildEightOptions(['ulls', 'boca', 'nas', 'orelles', 'mans', 'peus', 'cor', 'cervell'], 'nas') },
+      { type: 'quiz', num: 6, stim: 'poma', word: 'Menjar', question: 'Amb quina part del cos mengem una poma?', kw: 'mengem', correct: 'boca', options: buildEightOptions(['boca', 'mans', 'ulls', 'peus', 'nas', 'orelles', 'pulmons', 'ossos'], 'boca') },
+      { type: 'quiz', num: 7, stim: 'guants', word: 'Guants', question: 'A quina part del cos ens posem els guants?', kw: 'guants', correct: 'mans', options: buildEightOptions(['peus', 'orelles', 'mans', 'cap', 'ulls', 'boca', 'nas', 'cames'], 'mans') },
+      { type: 'quiz', num: 8, stim: 'mitjons', word: 'Mitjons', question: 'A quina part del cos ens posem els mitjons?', kw: 'mitjons', correct: 'peus', options: buildEightOptions(['mans', 'boca', 'ulls', 'peus', 'orelles', 'nas', 'cap', 'tronc'], 'peus') },
+      { type: 'quiz', num: 9, stim: 'barret', word: 'Barret', question: 'A quina part del cos ens posem el barret?', kw: 'barret', correct: 'cap', options: buildEightOptions(['cap', 'peus', 'mans', 'cames', 'ulls', 'boca', 'cor', 'pulmons'], 'cap') },
+      { type: 'quiz', num: 10, stim: 'samarreta', word: 'Samarreta', question: 'Quina part del cos cobreix la samarreta?', kw: 'samarreta', correct: 'tronc', options: buildEightOptions(['peus', 'tronc', 'cap', 'ulls', 'mans', 'orelles', 'nas', 'cames'], 'tronc') },
+      { type: 'quiz', num: 11, stim: 'batec', word: 'Batecs', question: 'Quina part del cos fa batecs?', kw: 'batecs', correct: 'cor', options: buildEightOptions(['cervell', 'ossos', 'cor', 'pulmons', 'ulls', 'boca', 'mans', 'peus'], 'cor') },
+      { type: 'quiz', num: 12, stim: 'vent', word: 'Respirar', question: 'Amb quina part del cos respirem aire?', kw: 'respirem', correct: 'pulmons', options: buildEightOptions(['cor', 'pulmons', 'cervell', 'ossos', 'nas', 'orelles', 'mans', 'cames'], 'pulmons') },
+      { type: 'quiz', num: 13, stim: 'bombeta', word: 'Pensar', question: 'Amb quina part del cos pensem?', kw: 'pensem', correct: 'cervell', options: buildEightOptions(['cervell', 'cor', 'ossos', 'pulmons', 'ulls', 'boca', 'mans', 'peus'], 'cervell') },
+      { type: 'quiz', num: 14, stim: 'radiografia', word: 'Esquelet', question: 'Quina part del cos forma l’esquelet?', kw: 'esquelet', correct: 'ossos', options: buildEightOptions(['pulmons', 'cor', 'cervell', 'ossos', 'ulls', 'nas', 'orelles', 'boca'], 'ossos') },
+      { type: 'quiz', num: 15, stim: 'raspall', word: 'Dents', question: 'A quina part del cos tenim les dents?', kw: 'dents', correct: 'boca', options: buildEightOptions(['ulls', 'boca', 'orelles', 'mans', 'peus', 'nas', 'cor', 'ossos'], 'boca') },
+      { type: 'quiz', num: 16, stim: 'semafor', word: 'Semàfor', question: 'Amb quina part del cos mirem el semàfor?', kw: 'mirem', correct: 'ulls', options: buildEightOptions(['mans', 'orelles', 'ulls', 'peus', 'cor', 'pulmons', 'nas', 'boca'], 'ulls') },
+      { type: 'quiz', num: 17, stim: 'llibre', word: 'Llegir', question: 'Amb quina part del cos llegim un llibre?', kw: 'llegim', correct: 'ulls', options: buildEightOptions(['peus', 'nas', 'boca', 'ossos', 'ulls', 'orelles', 'mans', 'cor'], 'ulls') },
+      { type: 'quiz', num: 18, stim: 'campana', word: 'Campana', question: 'Amb quina part del cos sentim la campana?', kw: 'sentim', correct: 'orelles', options: buildEightOptions(['orelles', 'ulls', 'boca', 'mans', 'peus', 'cervell', 'nas', 'tronc'], 'orelles') },
+      { type: 'quiz', num: 19, stim: 'gelat', word: 'Gelat', question: 'Amb quina part del cos tastem un gelat?', kw: 'tastem', correct: 'boca', options: buildEightOptions(['nas', 'ulls', 'orelles', 'boca', 'peus', 'cor', 'mans', 'ossos'], 'boca') },
+      { type: 'quiz', num: 20, stim: 'bicicleta', word: 'Bicicleta', question: 'Amb quina part del cos pedalegem amb la bicicleta?', kw: 'pedalegem', correct: 'peus', options: buildEightOptions(['orelles', 'ulls', 'boca', 'cervell', 'pulmons', 'peus', 'nas', 'cor'], 'peus') },
+      { type: 'quiz', num: 21, stim: 'tisores', word: 'Retallar', question: 'Amb quina part del cos fem servir les tisores per retallar?', kw: 'retallar', correct: 'mans', options: buildEightOptions(['peus', 'mans', 'ulls', 'nas', 'orelles', 'ossos', 'boca', 'tronc'], 'mans') },
+      { type: 'quiz', num: 22, stim: 'perfum', word: 'Perfum', question: 'Amb quina part del cos olorem el perfum?', kw: 'olorem', correct: 'nas', options: buildEightOptions(['ulls', 'boca', 'peus', 'mans', 'cor', 'nas', 'orelles', 'cames'], 'nas') },
+      { type: 'quiz', num: 23, stim: 'melic', word: 'Melic', question: 'A quina part del cos tenim el melic?', kw: 'melic', correct: 'panxa', options: buildEightOptions(['panxa', 'tronc', 'cap', 'peus', 'mans', 'cor', 'ulls', 'boca'], 'panxa') },
+      { type: 'end', narration: 'Molt bé! Has acabat totes les activitats de les parts del cos. Enhorabona!' }
+    ];
+
+    window.TOPIC_CONFIG = {
+      storageKey: 'siei_parts_cos_prefs_v1',
+      title: 'Les parts del cos',
+      diplomaTopicName: 'Les parts del cos',
+      coverStimKey: 'cos_huma',
+      coverStimStyle: 'width:clamp(110px,22vw,175px);height:clamp(130px,24vw,195px);',
+      itemsSvg: BODY_SVGS,
+      itemsMeta: BODY_META,
+      stimSvgs: STIM_SVGS,
+      slidesData: SLIDES_DATA,
+      phoneticReplacements: [[/\bllibre\b/gi, 'yibre']],
+      touchGame: {
+        btnLabel: '🧍 Toca el cos',
+        ariaLabel: 'Mini-joc Toca el cos',
+        progressEmoji: '🧍',
+        wrapClass: 'touch-body-svg-wrap',
+        zoneSelector: '.body-zone',
+        items: ['cap', 'ulls', 'orelles', 'nas', 'boca', 'tronc', 'cor', 'panxa', 'bracos', 'mans', 'cames', 'peus'],
+        doneText: '🎉 Molt bé! Has tocat totes les parts del cos!',
+        doneSpeech: 'Molt bé! Has tocat totes les parts del cos!',
+        buildSvg: function () {
+          return `<svg viewBox="0 0 300 420" role="img" aria-label="Silueta humana interactiva">
+                <!-- Braços -->
+                <path class="body-zone" data-part="bracos" onclick="handleTouchZoneClick('bracos', this)"
+                      d="M92 140 L42 225" stroke="#38bdf8" stroke-width="30" stroke-linecap="round" fill="none"/>
+                <path class="body-zone" data-part="bracos" onclick="handleTouchZoneClick('bracos', this)"
+                      d="M208 140 L258 225" stroke="#38bdf8" stroke-width="30" stroke-linecap="round" fill="none"/>
+                <!-- Mans -->
+                <circle class="body-zone" data-part="mans" onclick="handleTouchZoneClick('mans', this)" cx="36" cy="242" r="20" fill="#2563eb" stroke="#1d4ed8" stroke-width="4"/>
+                <circle class="body-zone" data-part="mans" onclick="handleTouchZoneClick('mans', this)" cx="264" cy="242" r="20" fill="#2563eb" stroke="#1d4ed8" stroke-width="4"/>
+                <!-- Cames -->
+                <rect class="body-zone" data-part="cames" onclick="handleTouchZoneClick('cames', this)" x="108" y="255" width="34" height="118" rx="17" fill="#a78bfa" stroke="#7c3aed" stroke-width="4"/>
+                <rect class="body-zone" data-part="cames" onclick="handleTouchZoneClick('cames', this)" x="158" y="255" width="34" height="118" rx="17" fill="#a78bfa" stroke="#7c3aed" stroke-width="4"/>
+                <!-- Peus -->
+                <ellipse class="body-zone" data-part="peus" onclick="handleTouchZoneClick('peus', this)" cx="116" cy="388" rx="28" ry="16" fill="#9333ea" stroke="#6b21a8" stroke-width="4"/>
+                <ellipse class="body-zone" data-part="peus" onclick="handleTouchZoneClick('peus', this)" cx="184" cy="388" rx="28" ry="16" fill="#9333ea" stroke="#6b21a8" stroke-width="4"/>
+                <!-- Tronc -->
+                <rect class="body-zone" data-part="tronc" onclick="handleTouchZoneClick('tronc', this)" x="94" y="122" width="112" height="138" rx="34" fill="#6ee7b7" stroke="#059669" stroke-width="4"/>
+                <!-- Panxa -->
+                <ellipse class="body-zone" data-part="panxa" onclick="handleTouchZoneClick('panxa', this)" cx="150" cy="218" rx="38" ry="28" fill="#fdba74" stroke="#ea580c" stroke-width="3"/>
+                <circle cx="150" cy="222" r="4.5" fill="#c2410c" pointer-events="none"/>
+                <!-- Cor -->
+                <path class="body-zone" data-part="cor" onclick="handleTouchZoneClick('cor', this)"
+                      d="M164 172 C164 172 142 158 142 144 C142 136 148 131 155 131 C159 131 162 134 164 137 C166 134 169 131 173 131 C180 131 186 136 186 144 C186 158 164 172 164 172 Z"
+                      fill="#ef4444" stroke="#991b1b" stroke-width="3"/>
+                <!-- Orelles -->
+                <circle class="body-zone" data-part="orelles" onclick="handleTouchZoneClick('orelles', this)" cx="92" cy="68" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="4"/>
+                <circle class="body-zone" data-part="orelles" onclick="handleTouchZoneClick('orelles', this)" cx="208" cy="68" r="14" fill="#fbbf24" stroke="#b45309" stroke-width="4"/>
+                <!-- Cap -->
+                <circle class="body-zone" data-part="cap" onclick="handleTouchZoneClick('cap', this)" cx="150" cy="68" r="52" fill="#fde68a" stroke="#d97706" stroke-width="5"/>
+                <!-- Ulls -->
+                <circle class="body-zone" data-part="ulls" onclick="handleTouchZoneClick('ulls', this)" cx="131" cy="58" r="11" fill="#ffffff" stroke="#0284c7" stroke-width="4"/>
+                <circle cx="131" cy="58" r="4.5" fill="#0f172a" pointer-events="none"/>
+                <circle class="body-zone" data-part="ulls" onclick="handleTouchZoneClick('ulls', this)" cx="169" cy="58" r="11" fill="#ffffff" stroke="#0284c7" stroke-width="4"/>
+                <circle cx="169" cy="58" r="4.5" fill="#0f172a" pointer-events="none"/>
+                <!-- Nas -->
+                <path class="body-zone" data-part="nas" onclick="handleTouchZoneClick('nas', this)"
+                      d="M150 64 L141 82 Q150 88 159 82 Z" fill="#4ade80" stroke="#15803d" stroke-width="3"/>
+                <!-- Boca -->
+                <path class="body-zone" data-part="boca" onclick="handleTouchZoneClick('boca', this)"
+                      d="M130 94 Q150 112 170 94 Z" fill="#fb7185" stroke="#be123c" stroke-width="3"/>
+              </svg>`;
+        }
+      },
+      puzzleGame: {
+        btnLabel: '🧩 Puzzle del cos',
+        ariaLabel: 'Puzzle de muntar el cos humà',
+        introSpeech: 'Puzzle del cos humà! Tria una peça i col·loca-la al seu lloc.',
+        feedbackInit: 'Arrossega cada peça al seu lloc (o toca-la i toca el cos)!',
+        feedbackSelectFirst: 'Primer tria una peça de la dreta!',
+        panelTitle: 'Peces per col·locar:',
+        doneText: '🎉 Enhorabona! Has muntat tot el cos humà!',
+        doneSpeech: 'Enhorabona! Has muntat tot el cos humà!',
+        difficulties: {
+          easy:   ['cap', 'tronc', 'bracos', 'mans', 'cames', 'peus'],
+          normal: ['cap', 'tronc', 'bracos', 'mans', 'cames', 'peus', 'ulls', 'orelles'],
+          extra:  ['cap', 'tronc', 'bracos', 'mans', 'cames', 'peus', 'ulls', 'orelles', 'nas', 'boca', 'cor', 'panxa']
+        },
+        colors: {
+          cap: '#fde68a', tronc: '#6ee7b7', bracos: '#38bdf8', mans: '#2563eb',
+          cames: '#a78bfa', peus: '#9333ea', ulls: '#0284c7', orelles: '#fbbf24',
+          nas: '#4ade80', boca: '#fb7185', cor: '#ef4444', panxa: '#fdba74'
+        },
+        buildSvg: function () {
+          return `<svg id="pzSvgBoard" viewBox="0 0 300 420" role="img" aria-label="Tauler del puzzle del cos humà">
+                <rect id="pz-slot-bracos-l" class="puzzle-slot" data-part="bracos" onclick="placePuzzlePiece('bracos')" x="48" y="130" width="32" height="114" rx="16" transform="rotate(30 64 187)"/>
+                <rect id="pz-slot-bracos-r" class="puzzle-slot" data-part="bracos" onclick="placePuzzlePiece('bracos')" x="220" y="130" width="32" height="114" rx="16" transform="rotate(-30 236 187)"/>
+                <circle id="pz-slot-mans-l" class="puzzle-slot" data-part="mans" onclick="placePuzzlePiece('mans')" cx="36" cy="242" r="20"/>
+                <circle id="pz-slot-mans-r" class="puzzle-slot" data-part="mans" onclick="placePuzzlePiece('mans')" cx="264" cy="242" r="20"/>
+                <rect id="pz-slot-cames-l" class="puzzle-slot" data-part="cames" onclick="placePuzzlePiece('cames')" x="108" y="255" width="34" height="118" rx="17"/>
+                <rect id="pz-slot-cames-r" class="puzzle-slot" data-part="cames" onclick="placePuzzlePiece('cames')" x="158" y="255" width="34" height="118" rx="17"/>
+                <ellipse id="pz-slot-peus-l" class="puzzle-slot" data-part="peus" onclick="placePuzzlePiece('peus')" cx="116" cy="388" rx="28" ry="16"/>
+                <ellipse id="pz-slot-peus-r" class="puzzle-slot" data-part="peus" onclick="placePuzzlePiece('peus')" cx="184" cy="388" rx="28" ry="16"/>
+                <rect id="pz-slot-tronc" class="puzzle-slot" data-part="tronc" onclick="placePuzzlePiece('tronc')" x="94" y="122" width="112" height="138" rx="34"/>
+                <path id="pz-slot-cor" class="puzzle-slot" data-part="cor" onclick="placePuzzlePiece('cor')" d="M164 172 C164 172 142 158 142 144 C142 136 148 131 155 131 C159 131 162 134 164 137 C166 134 169 131 173 131 C180 131 186 136 186 144 C186 158 164 172 164 172 Z"/>
+                <ellipse id="pz-slot-panxa" class="puzzle-slot" data-part="panxa" onclick="placePuzzlePiece('panxa')" cx="150" cy="218" rx="38" ry="28"/>
+                <circle id="pz-slot-cap" class="puzzle-slot" data-part="cap" onclick="placePuzzlePiece('cap')" cx="150" cy="68" r="52"/>
+                <circle id="pz-slot-orelles-l" class="puzzle-slot" data-part="orelles" onclick="placePuzzlePiece('orelles')" cx="92" cy="68" r="14"/>
+                <circle id="pz-slot-orelles-r" class="puzzle-slot" data-part="orelles" onclick="placePuzzlePiece('orelles')" cx="208" cy="68" r="14"/>
+                <circle id="pz-slot-ulls-l" class="puzzle-slot" data-part="ulls" onclick="placePuzzlePiece('ulls')" cx="131" cy="58" r="11"/>
+                <circle id="pz-slot-ulls-r" class="puzzle-slot" data-part="ulls" onclick="placePuzzlePiece('ulls')" cx="169" cy="58" r="11"/>
+                <path id="pz-slot-nas" class="puzzle-slot" data-part="nas" onclick="placePuzzlePiece('nas')" d="M150 64 L141 82 Q150 88 159 82 Z"/>
+                <path id="pz-slot-boca" class="puzzle-slot" data-part="boca" onclick="placePuzzlePiece('boca')" d="M130 94 Q150 112 170 94 Z"/>
+                <!-- Dibuixos ressaltats que apareixen en col·locar cada peça -->
+                <g id="pz-art-cap" class="pz-art-layer">
+                  <path d="M104 48 Q150 10 196 48 Q186 22 150 20 Q114 22 104 48 Z" fill="#92400e"/>
+                  <circle cx="118" cy="78" r="7" fill="#fca5a5" opacity="0.6"/>
+                  <circle cx="182" cy="78" r="7" fill="#fca5a5" opacity="0.6"/>
+                </g>
+                <g id="pz-art-ulls" class="pz-art-layer">
+                  <circle cx="131" cy="58" r="9.5" fill="#ffffff"/>
+                  <circle cx="131" cy="58" r="4.5" fill="#0f172a"/>
+                  <circle cx="133" cy="56" r="1.6" fill="#ffffff"/>
+                  <circle cx="169" cy="58" r="9.5" fill="#ffffff"/>
+                  <circle cx="169" cy="58" r="4.5" fill="#0f172a"/>
+                  <circle cx="171" cy="56" r="1.6" fill="#ffffff"/>
+                </g>
+                <g id="pz-art-orelles" class="pz-art-layer">
+                  <circle cx="92" cy="68" r="6.5" fill="#f59e0b"/>
+                  <circle cx="208" cy="68" r="6.5" fill="#f59e0b"/>
+                </g>
+                <g id="pz-art-nas" class="pz-art-layer">
+                  <circle cx="146" cy="80" r="2" fill="#15803d"/>
+                  <circle cx="154" cy="80" r="2" fill="#15803d"/>
+                </g>
+                <g id="pz-art-boca" class="pz-art-layer">
+                  <path d="M135 96 Q150 102 165 96" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                </g>
+                <g id="pz-art-cor" class="pz-art-layer">
+                  <path d="M148 150 H156 L160 140 L166 158 L171 147 L176 150 H182" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                </g>
+                <g id="pz-art-panxa" class="pz-art-layer">
+                  <circle cx="150" cy="220" r="5" fill="#c2410c"/>
+                </g>
+              </svg>`;
+        }
+      },
+      memoryLevels: {
+        easy:   ['ulls', 'boca', 'mans'],
+        normal: ['ulls', 'orelles', 'nas', 'boca', 'mans', 'peus'],
+        extra:  ['cap', 'ulls', 'orelles', 'nas', 'boca', 'mans', 'cames', 'cor']
+      }
+    };
+  </script>
+  <script src="engine.js"></script>
+</body>
+</html>
