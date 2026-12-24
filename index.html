@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Parts del cos i Els animals (SIEI)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="engine.css">
+  <style>
+    /* Estils específics de la portada / índex de temes */
+    .hub-stage {
+      width: 100%;
+      background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      border-radius: var(--radius-lg, 22px);
+      box-shadow: var(--shadow-md, 0 12px 32px rgba(15, 23, 42, 0.12));
+      padding: clamp(24px, 4vw, 44px) clamp(16px, 4vw, 40px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(18px, 3vw, 28px);
+      flex: 1 1 auto;
+      min-height: 76vh;
+      text-align: center;
+    }
+
+    body.soft-bg .hub-stage {
+      background: linear-gradient(145deg, #fef9c3 0%, #fefce8 100%);
+      color: #1c1917;
+      border: 3px solid #e7e0c3;
+    }
+
+    body.high-contrast .hub-stage {
+      background: #000000;
+      color: #ffffff;
+      border: 4px solid #ffffff;
+    }
+
+    .hub-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      max-width: 780px;
+    }
+
+    .hub-badge {
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      border: 2px solid rgba(56, 189, 248, 0.4);
+      font-weight: 800;
+      font-size: calc(0.95rem * var(--text-scale, 1));
+      padding: 6px 16px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+
+    body.soft-bg .hub-badge {
+      background: #ffffff;
+      color: #854d0e;
+      border-color: #eab308;
+    }
+
+    body.high-contrast .hub-badge {
+      background: #ffff00;
+      color: #000000;
+      border-color: #ffff00;
+    }
+
+    .hub-title {
+      font-size: calc(clamp(1.9rem, 5vw, 3.4rem) * var(--text-scale, 1));
+      font-weight: 900;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+
+    body.high-contrast .hub-title {
+      color: #ffff00;
+    }
+
+    .hub-subtitle {
+      font-size: calc(clamp(1rem, 2.2vw, 1.3rem) * var(--text-scale, 1));
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .topics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(16px, 3vw, 28px);
+      width: 100%;
+      max-width: 920px;
+    }
+
+    @media (max-width: 720px) {
+      .topics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .topic-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: clamp(22px, 3vw, 32px) 20px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 4px solid #cbd5e1;
+      border-radius: 26px;
+      text-decoration: none;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .topic-card:hover {
+      transform: translateY(-5px) scale(1.015);
+      border-color: #38bdf8;
+      box-shadow: 0 18px 36px rgba(56, 189, 248, 0.28);
+    }
+
+    .topic-card:active {
+      transform: scale(0.98);
+    }
+
+    .topic-card:focus-visible {
+      outline: 5px solid #facc15 !important;
+      outline-offset: 4px !important;
+    }
+
+    body.soft-bg .topic-card {
+      background: #fffdf5;
+      border-color: #d6c99a;
+    }
+
+    body.high-contrast .topic-card {
+      background: #ffffff;
+      color: #000000;
+      border: 5px solid #ffff00;
+      box-shadow: none;
+    }
+
+    .topic-art {
+      width: clamp(120px, 18vw, 175px);
+      height: clamp(120px, 18vw, 175px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topic-art svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .topic-name {
+      font-size: calc(clamp(1.5rem, 3vw, 2.2rem) * var(--text-scale, 1));
+      font-weight: 900;
+      color: inherit;
+      line-height: 1.15;
+    }
+
+    .topic-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .topic-tag {
+      background: #f1f5f9;
+      color: #334155;
+      border: 2px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: calc(0.84rem * var(--text-scale, 1));
+      font-weight: 800;
+    }
+
+    body.high-contrast .topic-tag {
+      background: #ffffff;
+      color: #000000;
+      border-color: #000000;
+    }
+
+    .topic-cta {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: calc(clamp(1rem, 2vw, 1.2rem) * var(--text-scale, 1));
+      font-weight: 900;
+      padding: 12px 26px;
+      border-radius: 999px;
+      width: min(260px, 100%);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.3);
+    }
+
+    .topic-card--animals .topic-cta {
+      background: #16a34a;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.3);
+    }
+
+    body.high-contrast .topic-cta {
+      background: #000000;
+      color: #ffff00;
+      border: 3px solid #000000;
+      box-shadow: none;
+    }
+
+    .topic-speak-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 3px solid #0284c7;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 3;
+    }
+
+    .topic-speak-btn:hover {
+      transform: scale(1.08);
+    }
+
+    body.high-contrast .topic-speak-btn {
+      background: #ffff00;
+      color: #000000;
+      border-color: #000000;
+    }
+
+    body.uppercase-mode .hub-title,
+    body.uppercase-mode .hub-subtitle,
+    body.uppercase-mode .hub-badge,
+    body.uppercase-mode .topic-name,
+    body.uppercase-mode .topic-tag,
+    body.uppercase-mode .topic-cta {
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .topic-card.scan-focus {
+      outline: 7px solid #facc15 !important;
+      outline-offset: 5px !important;
+      box-shadow: 0 0 0 14px rgba(250, 204, 21, 0.42), 0 0 28px rgba(250, 204, 21, 0.9) !important;
+      transform: scale(1.03) !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="srAnnouncer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="scanIndicator" class="scan-indicator" aria-hidden="true">🔘 Escombrat actiu · Espai / Enter</div>
+
+  <div class="app-shell">
+    <main class="hub-stage">
+      <header class="hub-header">
+        <span class="hub-badge">Jocs interactius · SIEI</span>
+        <h1 class="hub-title">Parts del cos i Els animals</h1>
+        <p class="hub-subtitle">Tria un tema per començar a jugar i aprendre</p>
+      </header>
+
+      <section class="topics-grid" aria-label="Temes disponibles">
+        <!-- Tema 1: Parts del cos -->
+        <a class="topic-card topic-card--cos" href="parts-del-cos-engine.html" aria-label="Obrir el tema Parts del cos">
+          <button type="button" class="topic-speak-btn" aria-label="Escoltar Parts del cos" title="Escoltar" onclick="event.preventDefault(); event.stopPropagation(); speakTopic('Parts del cos. Aprèn el cap, els sentits, les extremitats i l’interior del cos.')">🔊</button>
+          <div class="topic-art" aria-hidden="true">
+            <svg viewBox="0 0 140 160" fill="none">
+              <circle cx="70" cy="28" r="20" fill="#fde68a" stroke="#f59e0b" stroke-width="5"/>
+              <circle cx="63" cy="25" r="3" fill="#0f172a"/>
+              <circle cx="77" cy="25" r="3" fill="#0f172a"/>
+              <path d="M62 34C66 39 74 39 78 34" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+              <rect x="46" y="52" width="48" height="54" rx="18" fill="#38bdf8" stroke="#0284c7" stroke-width="5"/>
+              <path d="M46 62L22 86" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/>
+              <path d="M94 62L118 86" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/>
+              <path d="M56 106L52 146" stroke="#f97316" stroke-width="15" stroke-linecap="round"/>
+              <path d="M84 106L88 146" stroke="#f97316" stroke-width="15" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="topic-name">Parts del cos</h2>
+          <div class="topic-tags">
+            <span class="topic-tag">📖 Vocabulari</span>
+            <span class="topic-tag">🎯 23 reptes</span>
+            <span class="topic-tag">🧍 Toca el cos</span>
+            <span class="topic-tag">🧩 Puzzle</span>
+            <span class="topic-tag">🃏 Memòria</span>
+          </div>
+          <span class="topic-cta">▶ Entrar</span>
+        </a>
+
+        <!-- Tema 2: Els animals -->
+        <a class="topic-card topic-card--animals" href="els-animals-engine.html" aria-label="Obrir el tema Els animals">
+          <button type="button" class="topic-speak-btn" aria-label="Escoltar Els animals" title="Escoltar" onclick="event.preventDefault(); event.stopPropagation(); speakTopic('Els animals. Descobreix animals de casa, de granja, salvatges, d’aigua i d’aire.')">🔊</button>
+          <div class="topic-art" aria-hidden="true">
+            <svg viewBox="0 0 160 150" fill="none">
+              <circle cx="80" cy="75" r="64" fill="#bae6fd" stroke="#38bdf8" stroke-width="5"/>
+              <path d="M22 98 Q80 76 138 98 A64 64 0 0 1 22 98 Z" fill="#4ade80"/>
+              <circle cx="118" cy="36" r="14" fill="#fde047"/>
+              <circle cx="56" cy="74" r="20" fill="#fbbf24" stroke="#b45309" stroke-width="4"/>
+              <circle cx="49" cy="70" r="3" fill="#0f172a"/>
+              <circle cx="63" cy="70" r="3" fill="#0f172a"/>
+              <polygon points="53,76 59,76 56,80" fill="#b45309"/>
+              <circle cx="102" cy="80" r="18" fill="#fdba74" stroke="#c2410c" stroke-width="4"/>
+              <path d="M88 68L86 54L98 63M116 68L118 54L106 63" fill="#fdba74" stroke="#c2410c" stroke-width="3.5"/>
+              <circle cx="96" cy="78" r="2.8" fill="#0f172a"/>
+              <circle cx="108" cy="78" r="2.8" fill="#0f172a"/>
+            </svg>
+          </div>
+          <h2 class="topic-name">Els animals</h2>
+          <div class="topic-tags">
+            <span class="topic-tag">📖 Vocabulari</span>
+            <span class="topic-tag">🎯 23 reptes</span>
+            <span class="topic-tag">🐾 Toca l'animal</span>
+            <span class="topic-tag">🧩 Puzzle</span>
+            <span class="topic-tag">🃏 Memòria</span>
+          </div>
+          <span class="topic-cta">▶ Entrar</span>
+        </a>
+      </section>
+    </main>
+
+    <nav class="nav-bar" aria-label="Opcions d'accessibilitat de l'índex">
+      <div class="nav-group">
+        <button class="nav-btn is-active" id="btnVoice" type="button" onclick="toggleVoice()">🗣️ Veu</button>
+        <button class="nav-btn" id="btnRepeat" type="button" onclick="speakWelcome()">🔁 Escoltar</button>
+        <button class="nav-btn" id="btnScan" type="button" onclick="toggleScan()" aria-pressed="false">🔘 Polsador</button>
+      </div>
+      <div class="nav-group">
+        <button class="nav-btn" id="btnFont" type="button" onclick="toggleFont()">🔤 Llegibilitat</button>
+        <button class="nav-btn" id="btnUpper" type="button" onclick="toggleUpper()">AA Majúscules</button>
+        <button class="nav-btn" id="btnBg" type="button" onclick="cycleBg()">🌓 Blanc</button>
+        <button class="nav-btn" id="btnFullscreen" type="button" onclick="toggleFullscreen()">⛶ Pantalla</button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    const HUB_PREFS_KEY = 'siei_hub_prefs_v1';
+    let voiceEnabled = true;
+    let dyslexiaFont = false;
+    let uppercaseMode = false;
+    let bgMode = 'white'; // 'white' | 'soft' | 'contrast'
+    let scanEnabled = false;
+    let scanTimer = null;
+    let scanIndex = -1;
+    let selectedVoice = null;
+
+    function pickCatalanVoice() {
+      try {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const ca = voices.filter(v => (v.lang || '').toLowerCase().indexOf('ca') === 0);
+        const pool = ca.length ? ca : voices.filter(v => (v.lang || '').toLowerCase().indexOf('es') === 0);
+        return pool.length ? pool[0] : (voices[0] || null);
+      } catch (e) { return null; }
+    }
+
+    if ('speechSynthesis' in window) {
+      selectedVoice = pickCatalanVoice();
+      window.speechSynthesis.onvoiceschanged = function () { selectedVoice = pickCatalanVoice(); };
+    }
+
+    function speakTopic(text) {
+      try {
+        if (!voiceEnabled || !text || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ca-ES';
+        if (!selectedVoice) selectedVoice = pickCatalanVoice();
+        if (selectedVoice) utter.voice = selectedVoice;
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function speakWelcome() {
+      speakTopic('Parts del cos i Els animals. Tria un tema per començar a jugar i aprendre.');
+    }
+
+    function saveHubPrefs() {
+      try {
+        localStorage.setItem(HUB_PREFS_KEY, JSON.stringify({
+          voiceEnabled, dyslexiaFont, uppercaseMode, bgMode, scanEnabled
+        }));
+      } catch (e) {}
+    }
+
+    function loadHubPrefs() {
+      try {
+        const raw = localStorage.getItem(HUB_PREFS_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (typeof p.voiceEnabled === 'boolean') voiceEnabled = p.voiceEnabled;
+        if (typeof p.dyslexiaFont === 'boolean') dyslexiaFont = p.dyslexiaFont;
+        if (typeof p.uppercaseMode === 'boolean') uppercaseMode = p.uppercaseMode;
+        if (typeof p.bgMode === 'string') bgMode = p.bgMode;
+        if (typeof p.scanEnabled === 'boolean') scanEnabled = p.scanEnabled;
+      } catch (e) {}
+    }
+
+    function applyHubUI() {
+      document.body.classList.toggle('dyslexia-font', dyslexiaFont);
+      document.body.classList.toggle('uppercase-mode', uppercaseMode);
+      document.body.classList.remove('soft-bg', 'high-contrast');
+
+      const btnBg = document.getElementById('btnBg');
+      if (bgMode === 'soft') {
+        document.body.classList.add('soft-bg');
+        btnBg.textContent = '🌓 Crema';
+        btnBg.classList.add('is-active');
+      } else if (bgMode === 'contrast') {
+        document.body.classList.add('high-contrast');
+        btnBg.textContent = '🌓 Alt contrast';
+        btnBg.classList.add('is-active');
+      } else {
+        btnBg.textContent = '🌓 Blanc';
+        btnBg.classList.remove('is-active');
+      }
+
+      document.getElementById('btnVoice').classList.toggle('is-active', voiceEnabled);
+      document.getElementById('btnFont').classList.toggle('is-active', dyslexiaFont);
+      document.getElementById('btnUpper').classList.toggle('is-active', uppercaseMode);
+      const btnScan = document.getElementById('btnScan');
+      btnScan.classList.toggle('is-active', scanEnabled);
+      btnScan.setAttribute('aria-pressed', String(scanEnabled));
+      document.getElementById('scanIndicator').classList.toggle('is-visible', scanEnabled);
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      saveHubPrefs();
+      applyHubUI();
+    }
+
+    function toggleFont() {
+      dyslexiaFont = !dyslexiaFont;
+      saveHubPrefs();
+      applyHubUI();
+    }
+
+    function toggleUpper() {
+      uppercaseMode = !uppercaseMode;
+      saveHubPrefs();
+      applyHubUI();
+    }
+
+    function cycleBg() {
+      bgMode = bgMode === 'white' ? 'soft' : (bgMode === 'soft' ? 'contrast' : 'white');
+      saveHubPrefs();
+      applyHubUI();
+    }
+
+    function toggleFullscreen() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    function stopScan() {
+      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+      scanIndex = -1;
+      document.querySelectorAll('.topic-card.scan-focus').forEach(el => el.classList.remove('scan-focus'));
+    }
+
+    function stepScan() {
+      const cards = Array.from(document.querySelectorAll('.topic-card'));
+      if (!cards.length) return;
+      cards.forEach(el => el.classList.remove('scan-focus'));
+      scanIndex = (scanIndex + 1) % cards.length;
+      cards[scanIndex].classList.add('scan-focus');
+      const name = cards[scanIndex].querySelector('.topic-name');
+      if (name) {
+        document.getElementById('srAnnouncer').textContent = name.textContent;
+      }
+    }
+
+    function startScan() {
+      stopScan();
+      if (!scanEnabled) return;
+      stepScan();
+      scanTimer = setInterval(stepScan, 1800);
+    }
+
+    function toggleScan() {
+      scanEnabled = !scanEnabled;
+      saveHubPrefs();
+      applyHubUI();
+      if (scanEnabled) startScan();
+      else stopScan();
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (scanEnabled && (e.key === ' ' || e.key === 'Enter')) {
+        const cards = Array.from(document.querySelectorAll('.topic-card'));
+        if (scanIndex >= 0 && scanIndex < cards.length) {
+          e.preventDefault();
+          cards[scanIndex].click();
+        }
+      }
+    });
+
+    loadHubPrefs();
+    applyHubUI();
+    if (scanEnabled) startScan();
+  </script>
+</body>
+</html>
