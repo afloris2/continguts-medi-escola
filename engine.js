@@ -8,8 +8,6 @@ const CFG = window.TOPIC_CONFIG || {};
 const ITEM_SVGS = CFG.itemsSvg || {};
 const ITEM_META = CFG.itemsMeta || {};
 const ALL_ITEM_KEYS = Object.keys(ITEM_SVGS);
-const STIM_SVGS = CFG.stimSvgs || {};
-const SLIDES_DATA = CFG.slidesData || [];
 const TOUCH_CFG = CFG.touchGame || {};
 const PUZZLE_CFG = CFG.puzzleGame || {};
 
@@ -327,7 +325,7 @@ function speakText(text) {
   try {
     if (!voiceEnabled || !text || !('speechSynthesis' in window)) return;
     stopSpeech();
-    const textFonetic = text
+    let textFonetic = text
       .replace(/\bAmb\b/g, 'am')
       .replace(/\bamb\b/g, 'am');
     if (Array.isArray(CFG.phoneticReplacements)) {
