@@ -666,13 +666,14 @@ function renderAllSlides() {
         </section>`;
     }
     if (s.type === 'quiz') {
+      const isListen = phase2Mode === 'listen';
       return `
         <section class="slide" id="slide-${idx}">
           <div class="slide-header">
             <h2 class="slide-title">${isReviewMode ? 'Repàs ' : 'Joc '}${s.displayNum} / ${totalQuizzes}</h2>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="timer-pill ${phase2Mode === 'timed' ? 'is-visible' : ''}" id="timerPill-${idx}">⏱️ ${timedSecondsLeft}s</span>
-              <span class="stimulus-word">${s.word}</span>
+              ${isListen ? '' : `<span class="stimulus-word">${s.word}</span>`}
             </div>
           </div>
           <div class="energy-bar-wrap" aria-label="Barra d'energia">
@@ -682,9 +683,9 @@ function renderAllSlides() {
           </div>
           ${buildStepsBarHtml(idx)}
           <div class="stimulus-bar" id="stimBar-${idx}">
-            <div class="stimulus-icon">${STIM_SVGS[s.stim]}</div>
+            ${isListen ? '' : `<div class="stimulus-icon">${STIM_SVGS[s.stim]}</div>`}
             <div class="question-wrap">
-              <div class="question-text">${phase2Mode === 'listen' ? '🎧 Escolta i toca<span class="listen-word">: <span class="kw" data-item-key="' + s.correct + '">' + getDisplayLabel(s.correct) + '</span></span>' : formatQuestion(s.question, s.kw)}</div>
+              <div class="question-text">${isListen ? '🎧 Escolta i toca<span class="listen-word">: <span class="kw" data-item-key="' + s.correct + '">' + getDisplayLabel(s.correct) + '</span></span>' : formatQuestion(s.question, s.kw)}</div>
               <div class="feedback-banner" id="fb-${idx}" aria-live="polite"></div>
             </div>
             <button class="btn-audio-big" type="button" onclick="speakCurrentSlide()" aria-label="Escoltar la pregunta" title="Escoltar la pregunta">🔊</button>
@@ -1187,7 +1188,66 @@ function closeTouchGame() {
   updateView(true);
 }
 
-function updateTouchUI(jump) {
+function clearTouchStars() {
+  const olds = document.querySelectorAll('#slide-touch-scene .touch-star-burst');
+  for (let i = 0; i < olds.length; i++) olds[i].remove();
+}
+
+function spawnTouchStars(zoneEl) {
+  if (!motionEnabled || !zoneEl) return;
+  const wrap = zoneEl.closest('.touch-scene-wrap, .touch-body-svg-wrap');
+  if (!wrap) return;
+  const r = zoneEl.getBoundingClientRect();
+  const wr = wrap.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+
+  const burst = document.createElement('div');
+  burst.className = 'touch-star-burst';
+  burst.setAttribute('aria-hidden', 'true');
+  burst.style.left = (r.left - wr.left) + 'px';
+  burst.style.top = (r.top - wr.top) + 'px';
+  burst.style.width = r.width + 'px';
+  burst.style.height = r.height + 'px';
+
+  // Estrelletes brillants repartides al voltant del cercle/zona
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    const xPct = 50 + Math.cos(angle) * 56;
+    const yPct = 50 + Math.sin(angle) * 56;
+    const b = document.createElement('span');
+    b.className = 'border-star';
+    b.textContent = i % 2 === 0 ? '★' : '✦';
+    b.style.left = xPct.toFixed(1) + '%';
+    b.style.top = yPct.toFixed(1) + '%';
+    b.style.animationDelay = (i * 0.06) + 's';
+    burst.appendChild(b);
+  }
+
+  // Estrelletes que surten disparades cap enfora
+  const sparks = [
+    { tx: '-58px', ty: '-46px', rot: '-26deg', char: '★', delay: '0s' },
+    { tx: '58px',  ty: '-44px', rot: '28deg',  char: '✦', delay: '0.04s' },
+    { tx: '-64px', ty: '22px',  rot: '-18deg', char: '✦', delay: '0.08s' },
+    { tx: '64px',  ty: '24px',  rot: '22deg',  char: '★', delay: '0.06s' },
+    { tx: '0px',   ty: '-62px', rot: '14deg',  char: '★', delay: '0.02s' },
+    { tx: '0px',   ty: '60px',  rot: '-14deg', char: '✦', delay: '0.09s' }
+  ];
+  sparks.forEach(function (st) {
+    const el = document.createElement('span');
+    el.className = 'star-sparkle';
+    el.textContent = st.char;
+    el.style.setProperty('--tx', st.tx);
+    el.style.setProperty('--ty', st.ty);
+    el.style.setProperty('--rot', st.rot);
+    el.style.animationDelay = st.delay;
+    burst.appendChild(el);
+  });
+
+  wrap.appendChild(burst);
+  setTimeout(function () { if (burst.parentNode) burst.remove(); }, 1400);
+}
+
+function updateTouchUI(jump, keepHighlight) {
   const done = tbIndex >= tbOrder.length;
   const pct = Math.round((tbIndex / tbOrder.length) * 100);
   document.getElementById('tbProgress').textContent = done ? '✓ Fet!' : (tbIndex + 1) + ' / ' + tbOrder.length;
@@ -1200,6 +1260,9 @@ function updateTouchUI(jump) {
     void mascot.offsetWidth;
     mascot.classList.add('is-jumping');
   }
+  if (keepHighlight) return;
+
+  clearTouchStars();
   const zones = document.querySelectorAll(TOUCH_CFG.zoneSelector || '.body-zone, .animal-zone');
   for (let i = 0; i < zones.length; i++) {
     zones[i].classList.remove('is-hit-ok', 'is-hit-wrong', 'is-hint-zone');
@@ -1234,8 +1297,16 @@ function handleTouchZoneClick(partKey, zoneEl) {
   if (partKey === target) {
     tbBusy = true;
     tbErrors = 0;
+    clearTouchStars();
+    const allZones = document.querySelectorAll(TOUCH_CFG.zoneSelector || '.body-zone, .animal-zone');
+    for (let i = 0; i < allZones.length; i++) {
+      allZones[i].classList.remove('is-hit-wrong', 'is-hint-zone');
+    }
     const hits = document.querySelectorAll((TOUCH_CFG.zoneSelector || '.body-zone, .animal-zone') + '[data-part="' + partKey + '"]');
-    for (let i = 0; i < hits.length; i++) hits[i].classList.add('is-hit-ok');
+    for (let i = 0; i < hits.length; i++) {
+      hits[i].classList.add('is-hit-ok');
+      spawnTouchStars(hits[i]);
+    }
     const praise = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
     const meta = ITEM_META[partKey];
     promptEl.classList.add('is-ok');
@@ -1243,16 +1314,19 @@ function handleTouchZoneClick(partKey, zoneEl) {
     playSuccess();
     speakText(praise + ' ' + (meta ? meta.label : partKey));
     tbIndex++;
-    updateTouchUI(true);
+    updateTouchUI(true, true);
     if (tbIndex >= tbOrder.length) {
       playFanfare();
-      tbBusy = false;
+      setTimeout(function () {
+        tbBusy = false;
+        updateTouchUI(false, false);
+      }, 1350);
     } else {
       setTimeout(function () {
         tbBusy = false;
-        updateTouchUI(false);
+        updateTouchUI(false, false);
         speakTouchTarget();
-      }, 1250);
+      }, 1350);
     }
   } else {
     tbErrors++;
