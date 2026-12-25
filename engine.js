@@ -20,7 +20,10 @@ function colorize(svgStr, color) {
     .replace(/currentColor/g, color);
 }
 
-const STORAGE_KEY = CFG.storageKey || 'siei_topic_prefs_v1';
+const GLOBAL_STORAGE_KEY = 'siei_global_prefs_v1';
+const LEGACY_STORAGE_KEY = CFG.storageKey || 'siei_topic_prefs_v1';
+let teacherLocked = false;
+let speakVisualTimer = null;
 let currentSlide = 0;
 let voiceEnabled = true;
 let sfxEnabled = true;
@@ -109,7 +112,7 @@ const PRAISE_PHRASES = [
 
 function savePrefs() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(GLOBAL_STORAGE_KEY, JSON.stringify({
       voiceEnabled, sfxEnabled, autoAdvanceEnabled, speechRate,
       colorHintsEnabled, labelsEnabled, imagesEnabled, syllablesEnabled, uppercaseEnabled,
       dyslexiaFontEnabled, textScale, bgMode, motionEnabled,
@@ -121,7 +124,11 @@ function savePrefs() {
 
 function loadPrefs() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    let raw = localStorage.getItem(GLOBAL_STORAGE_KEY);
+    if (!raw && LEGACY_STORAGE_KEY) {
+      raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (raw) localStorage.setItem(GLOBAL_STORAGE_KEY, raw);
+    }
     if (!raw) {
       if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         motionEnabled = false;
@@ -195,6 +202,7 @@ function applyPrefsToUI() {
   const btnAuto = document.getElementById('btnAutoAdvance');
   btnAuto.textContent = autoAdvanceEnabled ? 'Automàtic' : 'Manual';
   btnAuto.classList.toggle('is-active', autoAdvanceEnabled);
+  document.body.classList.toggle('manual-advance', !autoAdvanceEnabled);
 
   document.documentElement.style.setProperty('--text-scale', String(textScale));
   document.getElementById('textScaleVal').textContent = Math.round(textScale * 100) + '%';
@@ -322,7 +330,16 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   } catch (e) {}
 }
 
+function setSpeakingVisual(active) {
+  if (speakVisualTimer) {
+    clearTimeout(speakVisualTimer);
+    speakVisualTimer = null;
+  }
+  document.body.classList.toggle('is-speaking-active', Boolean(active));
+}
+
 function stopSpeech() {
+  setSpeakingVisual(false);
   try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
 }
 
@@ -345,8 +362,21 @@ function speakText(text) {
     utter.rate = speechRate;
     utter.pitch = 1.0;
     utter.volume = 1.0;
+
+    utter.onstart = function () { setSpeakingVisual(true); };
+    utter.onend = function () { setSpeakingVisual(false); };
+    utter.onerror = function () { setSpeakingVisual(false); };
+
+    setSpeakingVisual(true);
+    const maxMs = Math.min(14000, Math.max(2500, Math.round((text.length * 105) / Math.max(0.45, speechRate))));
+    speakVisualTimer = setTimeout(function () {
+      if (!window.speechSynthesis.speaking) setSpeakingVisual(false);
+    }, maxMs);
+
     window.speechSynthesis.speak(utter);
-  } catch (e) {}
+  } catch (e) {
+    setSpeakingVisual(false);
+  }
 }
 
 function shuffleArray(arr) {
@@ -413,7 +443,10 @@ function speakCurrentSlide() {
   if (slide.type === 'quiz') {
     if (phase2Mode === 'listen') {
       const meta = ITEM_META[slide.correct];
-      speakText('Toca: ' + (meta ? meta.label : slide.correct));
+      const played = playItemSound(slide.correct);
+      setTimeout(function () {
+        speakText('Toca: ' + (meta ? meta.label : slide.correct));
+      }, played ? 450 : 0);
     } else {
       speakText(slide.question);
     }
@@ -481,7 +514,10 @@ function speakVocabCard(key, cardEl) {
   for (let i = 0; i < all.length; i++) all[i].classList.remove('is-speaking');
   cardEl.classList.add('is-speaking');
   triggerIconAnim(cardEl, key);
-  speakText(meta.label + '. ' + meta.func);
+  const played = playItemSound(key);
+  setTimeout(function () {
+    speakText(meta.label + '. ' + meta.func);
+  }, played ? 420 : 0);
   announceSR(meta.label + ': ' + meta.func);
   setTimeout(function () { cardEl.classList.remove('is-speaking'); }, 1400);
 }
@@ -546,6 +582,123 @@ function playFanfare() {
   } catch (e) {}
 }
 
+function playItemSound(key) {
+  if (!sfxEnabled || !key) return false;
+  const meta = ITEM_META[key];
+  if (!meta) return false;
+
+  if (meta.soundFile) {
+    try {
+      const audio = new Audio(meta.soundFile);
+      audio.volume = 0.85;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () { playSynthSound(meta.soundType); });
+      }
+      return true;
+    } catch (e) {}
+  }
+  return playSynthSound(meta.soundType);
+}
+
+function playSynthSound(type) {
+  if (!sfxEnabled || !type) return false;
+  const ctx = getAudioCtx();
+  if (!ctx) return false;
+  const now = ctx.currentTime;
+
+  function glide(f1, f2, start, dur, wave, vol) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = wave || 'triangle';
+    osc.frequency.setValueAtTime(f1, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), start + dur);
+    g.gain.setValueAtTime(vol || 0.18, start);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur);
+  }
+
+  switch (type) {
+    case 'bark':
+      glide(360, 170, now, 0.13, 'sawtooth', 0.12);
+      glide(390, 180, now + 0.18, 0.14, 'sawtooth', 0.12);
+      return true;
+    case 'meow':
+      glide(520, 780, now, 0.16, 'triangle', 0.16);
+      glide(780, 440, now + 0.16, 0.24, 'triangle', 0.16);
+      return true;
+    case 'moo':
+      glide(175, 130, now, 0.45, 'sawtooth', 0.10);
+      return true;
+    case 'cluck':
+      glide(620, 420, now, 0.08, 'triangle', 0.15);
+      glide(680, 460, now + 0.11, 0.08, 'triangle', 0.15);
+      glide(640, 400, now + 0.22, 0.09, 'triangle', 0.15);
+      return true;
+    case 'baa':
+      glide(310, 350, now, 0.12, 'triangle', 0.14);
+      glide(350, 290, now + 0.12, 0.14, 'triangle', 0.14);
+      glide(290, 330, now + 0.26, 0.14, 'triangle', 0.12);
+      return true;
+    case 'gallop':
+      playTone(190, now, 0.06, 'triangle', 0.18);
+      playTone(230, now + 0.09, 0.06, 'triangle', 0.18);
+      playTone(170, now + 0.18, 0.07, 'triangle', 0.2);
+      return true;
+    case 'roar':
+      glide(180, 95, now, 0.42, 'sawtooth', 0.11);
+      return true;
+    case 'trumpet':
+      glide(340, 760, now, 0.22, 'sawtooth', 0.11);
+      glide(760, 580, now + 0.22, 0.2, 'sawtooth', 0.10);
+      return true;
+    case 'chatter':
+      glide(480, 680, now, 0.1, 'sine', 0.16);
+      glide(680, 460, now + 0.12, 0.1, 'sine', 0.16);
+      glide(520, 740, now + 0.24, 0.12, 'sine', 0.16);
+      return true;
+    case 'bubbles':
+      glide(420, 720, now, 0.09, 'sine', 0.15);
+      glide(520, 880, now + 0.11, 0.09, 'sine', 0.15);
+      glide(620, 1020, now + 0.22, 0.1, 'sine', 0.14);
+      return true;
+    case 'croak':
+      glide(210, 340, now, 0.11, 'square', 0.08);
+      glide(220, 370, now + 0.16, 0.13, 'square', 0.08);
+      return true;
+    case 'chirp':
+      glide(1200, 1850, now, 0.09, 'sine', 0.14);
+      glide(1350, 1950, now + 0.13, 0.1, 'sine', 0.14);
+      return true;
+    case 'flutter':
+      playTone(880, now, 0.08, 'sine', 0.12);
+      playTone(1046, now + 0.07, 0.08, 'sine', 0.12);
+      playTone(1318, now + 0.14, 0.12, 'sine', 0.12);
+      return true;
+    case 'heartbeat':
+      glide(110, 60, now, 0.12, 'sine', 0.26);
+      glide(100, 55, now + 0.18, 0.14, 'sine', 0.22);
+      return true;
+    case 'breath':
+      glide(260, 420, now, 0.24, 'sine', 0.10);
+      glide(420, 220, now + 0.26, 0.26, 'sine', 0.10);
+      return true;
+    case 'ding':
+      playTone(880, now, 0.16, 'sine', 0.16);
+      playTone(1320, now + 0.08, 0.24, 'sine', 0.14);
+      return true;
+    case 'step':
+      playTone(180, now, 0.08, 'triangle', 0.18);
+      playTone(150, now + 0.2, 0.08, 'triangle', 0.18);
+      return true;
+    default:
+      return false;
+  }
+}
+
 function buildStepsBarHtml(activeSlideIdx) {
   let html = '<div class="steps-bar" aria-label="Progrés dels reptes">';
   for (let idx = 0; idx < ACTIVE_SLIDES.length; idx++) {
@@ -562,7 +715,7 @@ function buildStepsBarHtml(activeSlideIdx) {
       content = '✓';
     }
     if (idx === activeSlideIdx) cls += ' is-current';
-    html += `<button type="button" class="${cls}" onclick="goToSlide(${idx})" title="Anar al joc ${s.displayNum}" aria-label="Joc ${s.displayNum}">${content}</button>`;
+    html += `<span class="${cls}" aria-hidden="true">${content}</span>`;
   }
   html += '</div>';
   return html;
@@ -916,6 +1069,7 @@ function handleAnswer(slideIdx, chosenKey, cardEl) {
     if (fb) { fb.textContent = msg; fb.classList.add('show'); }
     announceSR(praise + ' ' + (meta ? meta.label : slide.correct));
     playSuccess();
+    setTimeout(function () { playItemSound(slide.correct); }, 280);
     speakText(praise + ' ' + (meta ? meta.label : slide.correct));
 
     if (autoAdvanceEnabled) {
@@ -2019,8 +2173,71 @@ function updateMemoryProgress(jump) {
   }
 }
 
+function injectTeacherLockButton() {
+  if (document.getElementById('btnTeacherLock')) return;
+  const groups = document.querySelectorAll('.nav-bar .nav-group');
+  const targetGroup = groups[groups.length - 1] || document.querySelector('.nav-bar');
+  if (!targetGroup) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btnTeacherLock';
+  btn.className = 'nav-btn teacher-lock-btn';
+  btn.title = 'Bloquejar barra d’eines (mode sense distraccions)';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.innerHTML = '<span class="lock-progress" aria-hidden="true"></span><span class="lock-label">🔓 Docent</span>';
+  targetGroup.appendChild(btn);
+
+  let holdTimer = null;
+
+  function setLockedState(locked) {
+    teacherLocked = locked;
+    document.body.classList.toggle('teacher-locked', locked);
+    btn.classList.remove('is-holding');
+    btn.setAttribute('aria-pressed', String(locked));
+    const lbl = btn.querySelector('.lock-label');
+    if (lbl) lbl.textContent = locked ? '🔒 Mantenir 2s' : '🔓 Docent';
+    if (locked) {
+      toggleA11yPanel(false);
+      announceSR('Mode sense distraccions activat.');
+    } else {
+      playTone(660, getAudioCtx() ? getAudioCtx().currentTime : 0, 0.12, 'sine', 0.14);
+      announceSR('Barra d’eines desbloquejada.');
+    }
+  }
+
+  function cancelHold() {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+    btn.classList.remove('is-holding');
+  }
+
+  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  btn.addEventListener('click', function () {
+    if (!teacherLocked) setLockedState(true);
+  });
+
+  btn.addEventListener('pointerdown', function () {
+    if (!teacherLocked) return;
+    cancelHold();
+    btn.classList.add('is-holding');
+    holdTimer = setTimeout(function () {
+      holdTimer = null;
+      setLockedState(false);
+    }, 2000);
+  });
+
+  btn.addEventListener('pointerup', cancelHold);
+  btn.addEventListener('pointerleave', cancelHold);
+  btn.addEventListener('pointercancel', cancelHold);
+}
+
 loadPrefs();
 buildActiveSlides(null);
 renderAllSlides();
 applyPrefsToUI();
 updateView(false);
+injectTeacherLockButton();
