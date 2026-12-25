@@ -110,6 +110,29 @@ const PRAISE_PHRASES = [
   'Excel·lent!'
 ];
 
+function getCurrentProfile() {
+  return STUDENT_PROFILES.find(function (p) { return p.id === currentProfileId; }) || STUDENT_PROFILES[1] || STUDENT_PROFILES[0];
+}
+
+function getEnergyAvatarHtml(pct) {
+  const prof = getCurrentProfile();
+  let badge = '✨';
+  if (pct >= 90) badge = '🥳';
+  else if (pct >= 50) badge = '⭐';
+  return '<div class="energy-avatar-svg" title="' + prof.name + '">' + prof.avatar + '</div>' +
+         '<span class="energy-mascot-badge" aria-hidden="true">' + badge + '</span>';
+}
+
+function splitIconAndLabel(str, fallbackIcon, fallbackText) {
+  const txt = (str || '').trim();
+  if (!txt) return { icon: fallbackIcon, label: fallbackText };
+  const idx = txt.indexOf(' ');
+  if (idx > 0) {
+    return { icon: txt.slice(0, idx).trim(), label: txt.slice(idx + 1).trim() };
+  }
+  return { icon: fallbackIcon, label: txt };
+}
+
 function savePrefs() {
   try {
     localStorage.setItem(GLOBAL_STORAGE_KEY, JSON.stringify({
@@ -248,10 +271,10 @@ function applyPrefsToUI() {
     const b = document.getElementById('btnTime' + sec);
     if (b) b.classList.toggle('is-active', timedTotalSeconds === sec);
   });
-  const coverTimeBtns = document.querySelectorAll('.cover-time-btn');
-  for (let i = 0; i < coverTimeBtns.length; i++) {
-    const sec = Number(coverTimeBtns[i].getAttribute('data-sec'));
-    coverTimeBtns[i].classList.toggle('is-active', sec === timedTotalSeconds);
+  const timedChoiceBtns = document.querySelectorAll('.timed-choice-btn');
+  for (let i = 0; i < timedChoiceBtns.length; i++) {
+    const sec = Number(timedChoiceBtns[i].getAttribute('data-sec'));
+    timedChoiceBtns[i].classList.toggle('is-active', sec === timedTotalSeconds);
   }
 
   const btnScan = document.getElementById('btnScanToggle');
@@ -274,6 +297,7 @@ function applyPrefsToUI() {
   if (scanInd) scanInd.classList.toggle('is-visible', scanEnabled);
 
   renderCoverProfiles();
+  updateEnergyBars(false);
   refreshDisplayedLabels();
 }
 
@@ -492,7 +516,30 @@ function startTimedLoop() {
   }, 1000);
 }
 
+function openTimedModal() {
+  toggleProfileDropdown(false);
+  const modal = document.getElementById('timedModalBackdrop');
+  if (modal) {
+    modal.classList.add('open');
+    applyPrefsToUI();
+    if (scanEnabled) setTimeout(startScanning, 200);
+  }
+}
+
+function closeTimedModal() {
+  const modal = document.getElementById('timedModalBackdrop');
+  if (modal) modal.classList.remove('open');
+  if (scanEnabled) setTimeout(startScanning, 200);
+}
+
+function confirmStartTimed() {
+  closeTimedModal();
+  startWithMode('timed');
+}
+
 function startWithMode(mode) {
+  toggleProfileDropdown(false);
+  closeTimedModal();
   phase2Mode = mode;
   stopTimedLoop();
   clearPendingAdvance();
@@ -721,14 +768,6 @@ function buildStepsBarHtml(activeSlideIdx) {
   return html;
 }
 
-function getMascotEmoji(pct) {
-  if (pct >= 90) return '🥳';
-  if (pct >= 65) return '🤩';
-  if (pct >= 40) return '😄';
-  if (pct >= 15) return '😊';
-  return '🙂';
-}
-
 function updateEnergyBars(jump) {
   let totalQ = 0;
   let solvedQ = 0;
@@ -741,20 +780,27 @@ function updateEnergyBars(jump) {
     if (st && st.firstTryCorrect) starsQ++;
   }
   const pct = totalQ > 0 ? Math.round((solvedQ / totalQ) * 100) : 0;
-  const emoji = getMascotEmoji(pct);
+  const avatarHtml = getEnergyAvatarHtml(pct);
   const fills = document.querySelectorAll('[id^="energyFill-"]');
   const labels = document.querySelectorAll('[id^="energyLabel-"]');
   const mascots = document.querySelectorAll('[id^="energyMascot-"]');
   for (let i = 0; i < fills.length; i++) fills[i].style.width = pct + '%';
   for (let i = 0; i < labels.length; i++) labels[i].textContent = pct + '% · ' + starsQ + ' ★';
   for (let i = 0; i < mascots.length; i++) {
-    mascots[i].textContent = emoji;
+    mascots[i].innerHTML = avatarHtml;
     if (jump && motionEnabled) {
       mascots[i].classList.remove('is-jumping');
       void mascots[i].offsetWidth;
       mascots[i].classList.add('is-jumping');
     }
   }
+  // També refresquem els avatars dels mini-jocs si ja són al DOM
+  const tbM = document.getElementById('tbMascot');
+  if (tbM && !tbM.querySelector('svg')) tbM.innerHTML = getEnergyAvatarHtml(0);
+  const pzM = document.getElementById('pzMascot');
+  if (pzM && !pzM.querySelector('svg')) pzM.innerHTML = getEnergyAvatarHtml(0);
+  const memM = document.getElementById('memMascot');
+  if (memM && !memM.querySelector('svg')) memM.innerHTML = getEnergyAvatarHtml(0);
 }
 
 function refreshStepsBars() {
@@ -768,32 +814,73 @@ function renderAllSlides() {
   const stage = document.getElementById('stage');
   const totalQuizzes = ACTIVE_SLIDES.filter(function (x) { return x.type === 'quiz'; }).length;
   const gridCls = getGridClass();
+  const touchParts = splitIconAndLabel(TOUCH_CFG.btnLabel, '🎯', 'Toca');
+  const puzzleParts = splitIconAndLabel(PUZZLE_CFG.btnLabel, '🧩', 'Puzzle');
+  const prof = getCurrentProfile();
+
   stage.innerHTML = ACTIVE_SLIDES.map(function (s, idx) {
     if (s.type === 'cover') {
       return `
-        <section class="slide dark" id="slide-${idx}">
-          <div style="${CFG.coverStimStyle || 'width:clamp(120px,22vw,180px);height:clamp(120px,22vw,180px);'}">${STIM_SVGS[CFG.coverStimKey] || ''}</div>
-          <h1 class="cover-title">${CFG.title || ''}</h1>
-          <div class="profiles-cover-box" aria-label="Tria el perfil o dificultat">
-            <div class="profiles-cover-title">👤 Tria el teu perfil / dificultat:</div>
-            <div class="profiles-cover-grid" id="coverProfilesGrid"></div>
+        <section class="slide dark cover-slide" id="slide-${idx}">
+          <div class="cover-topbar">
+            <div class="profile-dropdown-wrap">
+              <button class="profile-dropdown-btn" id="profileDropdownBtn" type="button"
+                      onclick="toggleProfileDropdown()" aria-expanded="false" aria-controls="profileDropdownMenu"
+                      title="Canviar perfil d'alumne">
+                <span class="profile-dropdown-avatar" id="profileDropdownAvatar">${prof.avatar}</span>
+                <span id="profileDropdownLabel">${prof.name} · ${prof.level}</span>
+                <span class="profile-dropdown-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="profile-dropdown-menu" id="profileDropdownMenu" role="menu" aria-label="Tria el perfil">
+                <div class="profile-dropdown-header">👤 Perfil / Dificultat</div>
+                <div id="coverProfilesGrid" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+            </div>
           </div>
-          <div class="cover-actions">
-            <button class="btn btn-primary" type="button" onclick="startWithMode('quiz')">▶ Jugar</button>
-            <button class="btn btn-secondary" type="button" onclick="startWithMode('listen')">🎧 Escolta i toca</button>
-            <button class="btn btn-secondary" type="button" onclick="startWithMode('timed')">⏱️ Contrarellotge</button>
-            <button class="btn btn-secondary" type="button" onclick="openTouchGame()">${TOUCH_CFG.btnLabel || 'Toca'}</button>
-            <button class="btn btn-secondary" type="button" onclick="openPuzzleGame()">${PUZZLE_CFG.btnLabel || '🧩 Puzzle'}</button>
-            <button class="btn btn-secondary" type="button" onclick="openMemoryGame()">🃏 Memòria</button>
-            <button class="btn btn-secondary" type="button" onclick="nextSlide()">📖 Vocabulari</button>
+
+          <div class="cover-hero">
+            <div class="cover-art-wrap">
+              <div style="${CFG.coverStimStyle || 'width:clamp(120px,22vw,180px);height:clamp(120px,22vw,180px);'}">${STIM_SVGS[CFG.coverStimKey] || ''}</div>
+            </div>
+            <h1 class="cover-title">${CFG.title || ''}</h1>
           </div>
-          <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px;opacity:0.92;">
-            <span style="font-size:0.92rem;font-weight:800;margin-right:4px;">⏱️ Temps:</span>
-            <button class="nav-btn cover-time-btn is-active" data-sec="60" type="button" onclick="setTimedDuration(60)" style="padding:6px 11px;">60"</button>
-            <button class="nav-btn cover-time-btn" data-sec="90" type="button" onclick="setTimedDuration(90)" style="padding:6px 11px;">90"</button>
-            <button class="nav-btn cover-time-btn" data-sec="120" type="button" onclick="setTimedDuration(120)" style="padding:6px 11px;">120"</button>
-            <button class="nav-btn cover-time-btn" data-sec="240" type="button" onclick="setTimedDuration(240)" style="padding:6px 11px;">240"</button>
-            <button class="nav-btn cover-time-btn" data-sec="480" type="button" onclick="setTimedDuration(480)" style="padding:6px 11px;">480"</button>
+
+          <div class="cover-modes-grid" aria-label="Modes de joc">
+            <button class="mode-card is-featured" type="button" onclick="startWithMode('quiz')">
+              <span class="mode-icon" aria-hidden="true">▶</span>
+              <span class="mode-title">Jugar</span>
+              <span class="mode-sub">Respon les preguntes</span>
+            </button>
+            <button class="mode-card" type="button" onclick="startWithMode('listen')">
+              <span class="mode-icon" aria-hidden="true">🎧</span>
+              <span class="mode-title">Escolta i toca</span>
+              <span class="mode-sub">Sense lectura</span>
+            </button>
+            <button class="mode-card" type="button" onclick="openTimedModal()">
+              <span class="mode-icon" aria-hidden="true">⏱️</span>
+              <span class="mode-title">Contrarellotge</span>
+              <span class="mode-sub">Tria el temps</span>
+            </button>
+            <button class="mode-card" type="button" onclick="openTouchGame()">
+              <span class="mode-icon" aria-hidden="true">${touchParts.icon}</span>
+              <span class="mode-title">${touchParts.label}</span>
+              <span class="mode-sub">Toca al dibuix</span>
+            </button>
+            <button class="mode-card" type="button" onclick="openPuzzleGame()">
+              <span class="mode-icon" aria-hidden="true">${puzzleParts.icon}</span>
+              <span class="mode-title">${puzzleParts.label}</span>
+              <span class="mode-sub">Col·loca les peces</span>
+            </button>
+            <button class="mode-card" type="button" onclick="openMemoryGame()">
+              <span class="mode-icon" aria-hidden="true">🃏</span>
+              <span class="mode-title">Memòria</span>
+              <span class="mode-sub">Troba les parelles</span>
+            </button>
+            <button class="mode-card" type="button" onclick="nextSlide()">
+              <span class="mode-icon" aria-hidden="true">📖</span>
+              <span class="mode-title">Vocabulari</span>
+              <span class="mode-sub">Aprèn les paraules</span>
+            </button>
           </div>
         </section>`;
     }
@@ -835,7 +922,7 @@ function renderAllSlides() {
             </div>
           </div>
           <div class="energy-bar-wrap" aria-label="Barra d'energia">
-            <div class="energy-mascot" id="energyMascot-${idx}">🙂</div>
+            <div class="energy-mascot" id="energyMascot-${idx}">${getEnergyAvatarHtml(0)}</div>
             <div class="energy-track"><div class="energy-fill" id="energyFill-${idx}"></div></div>
             <div class="energy-label" id="energyLabel-${idx}">0% · 0 ★</div>
           </div>
@@ -887,7 +974,7 @@ function renderAllSlides() {
             </div>
           </div>
           <div class="energy-bar-wrap" aria-label="Barra d'energia del mini-joc">
-            <div class="energy-mascot" id="tbMascot">🙂</div>
+            <div class="energy-mascot" id="tbMascot">${getEnergyAvatarHtml(0)}</div>
             <div class="energy-track"><div class="energy-fill" id="tbEnergyFill"></div></div>
             <div class="energy-label" id="tbEnergyLabel">0 / 12</div>
           </div>
@@ -914,7 +1001,7 @@ function renderAllSlides() {
             </div>
           </div>
           <div class="energy-bar-wrap" aria-label="Progrés del puzzle">
-            <div class="energy-mascot" id="pzMascot">🙂</div>
+            <div class="energy-mascot" id="pzMascot">${getEnergyAvatarHtml(0)}</div>
             <div class="energy-track"><div class="energy-fill" id="pzEnergyFill"></div></div>
             <div class="energy-label" id="pzEnergyLabel">0 / 6</div>
           </div>
@@ -945,7 +1032,7 @@ function renderAllSlides() {
         </div>
       </div>
       <div class="energy-bar-wrap" aria-label="Progrés del joc de memòria">
-        <div class="energy-mascot" id="memMascot">🙂</div>
+        <div class="energy-mascot" id="memMascot">${getEnergyAvatarHtml(0)}</div>
         <div class="energy-track"><div class="energy-fill" id="memEnergyFill"></div></div>
         <div class="energy-label" id="memEnergyLabel">0 / 3 parelles</div>
       </div>
@@ -957,6 +1044,38 @@ function renderAllSlides() {
       </div>
       <div class="memory-grid lvl-easy" id="memGrid" role="grid" aria-label="Tauler de cartes de memòria"></div>
     </section>`;
+
+  ensureTimedModalExists();
+}
+
+function ensureTimedModalExists() {
+  if (document.getElementById('timedModalBackdrop')) return;
+  const modal = document.createElement('div');
+  modal.id = 'timedModalBackdrop';
+  modal.className = 'timed-modal-backdrop';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Tria el temps del contrarellotge');
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) closeTimedModal();
+  });
+  modal.innerHTML = `
+    <div class="timed-modal-card">
+      <div class="timed-modal-title">⏱️ Contrarellotge</div>
+      <div class="timed-modal-sub">Tria quants segons vols per fer el repte:</div>
+      <div class="timed-options-grid">
+        <button class="timed-choice-btn" data-sec="60" type="button" onclick="setTimedDuration(60)">60"</button>
+        <button class="timed-choice-btn" data-sec="90" type="button" onclick="setTimedDuration(90)">90"</button>
+        <button class="timed-choice-btn" data-sec="120" type="button" onclick="setTimedDuration(120)">120"</button>
+        <button class="timed-choice-btn" data-sec="240" type="button" onclick="setTimedDuration(240)">240"</button>
+        <button class="timed-choice-btn" data-sec="480" type="button" onclick="setTimedDuration(480)">480"</button>
+      </div>
+      <div class="timed-modal-actions">
+        <button class="btn btn-primary" type="button" onclick="confirmStartTimed()">▶ Començar</button>
+        <button class="btn btn-secondary" type="button" style="background:#e2e8f0;color:#0f172a;border-color:#cbd5e1;" onclick="closeTimedModal()">✕ Tancar</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
 }
 
 function updateView(shouldSpeak) {
@@ -1011,6 +1130,8 @@ function clearPendingAdvance() {
 }
 
 function goHomeMenu() {
+  toggleProfileDropdown(false);
+  closeTimedModal();
   stopTimedLoop();
   clearPendingAdvance();
   stopSpeech();
@@ -1119,6 +1240,7 @@ function spawnConfetti() {
 }
 
 function nextSlide() {
+  toggleProfileDropdown(false);
   clearPendingAdvance();
   stopSpeech();
   if (currentSlide < ACTIVE_SLIDES.length - 1) {
@@ -1128,6 +1250,7 @@ function nextSlide() {
 }
 
 function prevSlide() {
+  toggleProfileDropdown(false);
   clearPendingAdvance();
   stopSpeech();
   if (currentSlide > 0) {
@@ -1231,7 +1354,6 @@ function spawnStarBurst(cardEl) {
   wrap.className = 'star-burst';
   wrap.setAttribute('aria-hidden', 'true');
 
-  // Estrelles al contorn i les cantonades del requadre correcte
   const borderCoords = [
     { left: '0%',   top: '0%',   char: '★', delay: '0s' },
     { left: '50%',  top: '0%',   char: '✦', delay: '0.12s' },
@@ -1252,7 +1374,6 @@ function spawnStarBurst(cardEl) {
     wrap.appendChild(b);
   });
 
-  // Estrelles que surten disparades cap enfora
   const stars = [
     { tx: '-74px', ty: '-58px', rot: '-28deg', char: '★', delay: '0s' },
     { tx: '74px',  ty: '-56px', rot: '32deg',  char: '✦', delay: '0.04s' },
@@ -1322,6 +1443,7 @@ let tbErrors = 0;
 let tbBusy = false;
 
 function openTouchGame() {
+  toggleProfileDropdown(false);
   stopTimedLoop();
   clearPendingAdvance();
   stopSpeech();
@@ -1368,7 +1490,6 @@ function spawnSvgStarsInContainer(targetEl, wrapSelector) {
   burst.style.width = r.width + 'px';
   burst.style.height = r.height + 'px';
 
-  // Estrelletes brillants repartides al voltant de la zona
   for (let i = 0; i < 8; i++) {
     const angle = (i * Math.PI) / 4;
     const xPct = 50 + Math.cos(angle) * 56;
@@ -1382,7 +1503,6 @@ function spawnSvgStarsInContainer(targetEl, wrapSelector) {
     burst.appendChild(b);
   }
 
-  // Estrelletes que surten disparades cap enfora
   const sparks = [
     { tx: '-58px', ty: '-46px', rot: '-26deg', char: '★', delay: '0s' },
     { tx: '58px',  ty: '-44px', rot: '28deg',  char: '✦', delay: '0.04s' },
@@ -1421,16 +1541,18 @@ function spawnPuzzleStars(slotEl) {
 
 function updateTouchUI(jump, keepHighlight) {
   const done = tbIndex >= tbOrder.length;
-  const pct = Math.round((tbIndex / tbOrder.length) * 100);
+  const pct = tbOrder.length ? Math.round((tbIndex / tbOrder.length) * 100) : 0;
   document.getElementById('tbProgress').textContent = done ? '✓ Fet!' : (tbIndex + 1) + ' / ' + tbOrder.length;
   document.getElementById('tbEnergyFill').style.width = pct + '%';
   document.getElementById('tbEnergyLabel').textContent = tbIndex + ' / ' + tbOrder.length;
   const mascot = document.getElementById('tbMascot');
-  mascot.textContent = getMascotEmoji(pct);
-  if (jump && motionEnabled) {
-    mascot.classList.remove('is-jumping');
-    void mascot.offsetWidth;
-    mascot.classList.add('is-jumping');
+  if (mascot) {
+    mascot.innerHTML = getEnergyAvatarHtml(pct);
+    if (jump && motionEnabled) {
+      mascot.classList.remove('is-jumping');
+      void mascot.offsetWidth;
+      mascot.classList.add('is-jumping');
+    }
   }
   if (keepHighlight) return;
 
@@ -1514,15 +1636,33 @@ function handleTouchZoneClick(partKey, zoneEl) {
   }
 }
 
+function toggleProfileDropdown(forceState) {
+  const menu = document.getElementById('profileDropdownMenu');
+  const btn = document.getElementById('profileDropdownBtn');
+  if (!menu || !btn) return;
+  const isOpen = typeof forceState === 'boolean' ? forceState : !menu.classList.contains('open');
+  menu.classList.toggle('open', isOpen);
+  btn.setAttribute('aria-expanded', String(isOpen));
+  if (scanEnabled) setTimeout(startScanning, 180);
+}
+
 function renderCoverProfiles() {
+  const prof = getCurrentProfile();
+  const av = document.getElementById('profileDropdownAvatar');
+  const lbl = document.getElementById('profileDropdownLabel');
+  if (av) av.innerHTML = prof.avatar;
+  if (lbl) lbl.textContent = prof.name + ' · ' + prof.level;
+
   const grid = document.getElementById('coverProfilesGrid');
   if (!grid) return;
-  grid.innerHTML = STUDENT_PROFILES.map(function (prof) {
-    const active = prof.id === currentProfileId ? ' is-active' : '';
-    return '<button type="button" class="profile-chip' + active + '" onclick="applyProfile(\'' + prof.id + '\')">' +
-      '<div style="line-height:0;margin-bottom:2px;">' + prof.avatar + '</div>' +
-      '<span>' + prof.name + ' · ' + prof.level + '</span>' +
-      '<small>' + prof.desc + '</small>' +
+  grid.innerHTML = STUDENT_PROFILES.map(function (p) {
+    const active = p.id === currentProfileId ? ' is-active' : '';
+    return '<button type="button" class="profile-chip' + active + '" role="menuitem" onclick="applyProfile(\'' + p.id + '\')">' +
+      '<div class="profile-chip-avatar">' + p.avatar + '</div>' +
+      '<div class="profile-chip-info">' +
+        '<span>' + p.name + ' · ' + p.level + '</span>' +
+        '<small>' + p.desc + '</small>' +
+      '</div>' +
     '</button>';
   }).join('');
 }
@@ -1543,6 +1683,7 @@ function applyProfile(profileId) {
   if (typeof pr.scanEnabled === 'boolean') scanEnabled = pr.scanEnabled;
   else scanEnabled = false;
   savePrefs();
+  toggleProfileDropdown(false);
   resetQuizState();
   buildActiveSlides(null);
   renderAllSlides();
@@ -1553,6 +1694,20 @@ function applyProfile(profileId) {
 }
 
 function getScanTargets() {
+  const timedModal = document.getElementById('timedModalBackdrop');
+  if (timedModal && timedModal.classList.contains('open')) {
+    return Array.from(timedModal.querySelectorAll('.timed-choice-btn, .timed-modal-actions .btn')).filter(function (el) {
+      return el.offsetParent !== null && !el.disabled;
+    });
+  }
+
+  const profMenu = document.getElementById('profileDropdownMenu');
+  if (profMenu && profMenu.classList.contains('open')) {
+    return Array.from(profMenu.querySelectorAll('.profile-chip')).filter(function (el) {
+      return el.offsetParent !== null && !el.disabled;
+    });
+  }
+
   const activeSlide = document.querySelector('.slide.active');
   if (!activeSlide) return [];
 
@@ -1581,7 +1736,7 @@ function getScanTargets() {
     });
   }
 
-  return Array.from(activeSlide.querySelectorAll('.option-card, .vocab-card, .cover-actions .btn, .profile-chip')).filter(function (el) {
+  return Array.from(activeSlide.querySelectorAll('.option-card, .vocab-card, .cover-modes-grid .mode-card, .cover-actions .btn, #profileDropdownBtn')).filter(function (el) {
     return el.offsetParent !== null && !el.disabled;
   });
 }
@@ -1607,7 +1762,6 @@ function stepScan() {
   el.classList.add('scan-focus');
   const aria = el.getAttribute('aria-label') || el.getAttribute('data-part') || '';
   if (aria && el.classList.contains('option-card') && voiceEnabled) {
-    // Anunci breu opcional només per a lector de pantalla
     announceSR(aria);
   }
 }
@@ -1695,8 +1849,20 @@ function toggleFullscreen() {
   } catch (e) {}
 }
 
+document.addEventListener('click', function (e) {
+  const wrap = document.querySelector('.profile-dropdown-wrap');
+  const menu = document.getElementById('profileDropdownMenu');
+  if (menu && menu.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+    toggleProfileDropdown(false);
+  }
+});
+
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape') toggleA11yPanel(false);
+  if (e.key === 'Escape') {
+    toggleA11yPanel(false);
+    toggleProfileDropdown(false);
+    closeTimedModal();
+  }
   if (scanEnabled && (e.key === ' ' || e.key === 'Enter')) {
     const panelOpen = document.getElementById('a11yPanel').classList.contains('open');
     const diplomaOpen = document.getElementById('diplomaBackdrop').classList.contains('open');
@@ -1710,7 +1876,6 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'ArrowLeft') prevSlide();
 });
 
-
 // === MINI-JOC: PUZZLE ===
 const PUZZLE_DIFFICULTIES = PUZZLE_CFG.difficulties || { easy: [], normal: [], extra: [] };
 const PUZZLE_COLORS = PUZZLE_CFG.colors || null;
@@ -1721,6 +1886,7 @@ let pzSelectedPart = null;
 let pzPlaced = new Set();
 
 function openPuzzleGame() {
+  toggleProfileDropdown(false);
   clearPendingAdvance();
   stopTimedLoop();
   stopSpeech();
@@ -1975,7 +2141,7 @@ function updatePuzzleProgress(jump) {
   if (lbl) lbl.textContent = done + ' / ' + total;
   const mascot = document.getElementById('pzMascot');
   if (mascot) {
-    mascot.textContent = getMascotEmoji(pct);
+    mascot.innerHTML = getEnergyAvatarHtml(pct);
     if (jump && motionEnabled) {
       mascot.classList.remove('is-jumping');
       void mascot.offsetWidth;
@@ -2003,6 +2169,7 @@ let memMatchedCount = 0;
 let memBusy = false;
 
 function openMemoryGame() {
+  toggleProfileDropdown(false);
   stopTimedLoop();
   clearPendingAdvance();
   stopSpeech();
@@ -2146,7 +2313,7 @@ function flipMemoryCard(idx) {
 function updateMemoryProgress(jump) {
   const total = MEMORY_LEVELS[memDifficulty].length;
   const done = memMatchedCount;
-  const pct = Math.round((done / total) * 100);
+  const pct = total ? Math.round((done / total) * 100) : 0;
   const prog = document.getElementById('memProgress');
   if (prog) prog.textContent = done + ' / ' + total;
   const fill = document.getElementById('memEnergyFill');
@@ -2155,7 +2322,7 @@ function updateMemoryProgress(jump) {
   if (lbl) lbl.textContent = done + ' / ' + total + ' parelles';
   const mascot = document.getElementById('memMascot');
   if (mascot) {
-    mascot.textContent = getMascotEmoji(pct);
+    mascot.innerHTML = getEnergyAvatarHtml(pct);
     if (jump && motionEnabled) {
       mascot.classList.remove('is-jumping');
       void mascot.offsetWidth;
@@ -2199,6 +2366,8 @@ function injectTeacherLockButton() {
     if (lbl) lbl.textContent = locked ? '🔒 Mantenir 2s' : '🔓 Docent';
     if (locked) {
       toggleA11yPanel(false);
+      toggleProfileDropdown(false);
+      closeTimedModal();
       announceSR('Mode sense distraccions activat.');
     } else {
       playTone(660, getAudioCtx() ? getAudioCtx().currentTime : 0, 0.12, 'sine', 0.14);
